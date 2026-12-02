@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>信工青年成长积分平台</title>
+    <style>
+        /* ========== 基础与布局 ========== */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #f5f6f8; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
+        .app-container { width: 100%; max-width: 414px; height: 100%; background-color: #f5f6f8; position: relative; display: flex; flex-direction: column; overflow: hidden;}
+        .page { display: none; flex: 1; overflow-y: auto; padding-bottom: 70px; -webkit-overflow-scrolling: touch; height: 100%; }
+        .page.active { display: block; }
+        
+        /* ========== 主页面顶部与卡片 ========== */
+        .top-header { background: linear-gradient(180deg, #0b3ba0 0%, #1965e6 100%); color: white; padding: 20px; padding-top: 50px; border-radius: 0 0 20px 20px; }
+        .header-title { font-size: 20px; font-weight: bold; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .search-box { background: rgba(255,255,255,0.9); border-radius: 20px; padding: 10px 15px; display: flex; align-items: center; color: #333; font-size: 14px; }
+        .search-box input { border: none; outline: none; background: transparent; width: 100%; margin-left: 5px; font-size: 14px; color: #333; }
+        
+        .category-tabs { display: flex; gap: 20px; padding: 15px; background: white; font-size: 14px; color: #666; overflow-x: auto; border-bottom: 1px solid #eee; white-space: nowrap; }
+        .category-tab { cursor: pointer; padding-bottom: 5px; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .category-tab.active { color: #1965e6; font-weight: bold; border-bottom-color: #1965e6; }
+
+        .card { background: white; border-radius: 15px; margin: 15px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+        .user-info { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        
+        .avatar { width: 60px; height: 60px; border-radius: 50%; background: #e0e0e0; display: flex; justify-content: center; align-items: center; font-size: 30px; overflow: hidden; cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1);}
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .user-details { flex: 1; font-size: 14px; line-height: 1.6; }
+        
+        .progress-container { background: #e8f0fe; border-radius: 10px; padding: 15px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: #333; }
+        .progress-bar-bg { flex: 1; height: 8px; background: #ccc; border-radius: 4px; margin: 0 15px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: #1965e6; border-radius: 4px; width: 62.5%; transition: width 0.3s; }
+        
+        .grid-icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px 10px; text-align: center; font-size: 12px; color: #333; }
+        .icon-item { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; }
+        .icon-circle { width: 45px; height: 45px; border-radius: 12px; background: #f0f5ff; display: flex; justify-content: center; align-items: center; font-size: 20px; color: #1965e6; }
+        
+        .credit-breakdown { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; }
+        .credit-box { flex: 0 0 80px; background: #f8f9fb; border-radius: 10px; padding: 10px; text-align: center; font-size: 12px; cursor: pointer;}
+        .credit-box .score { font-size: 16px; font-weight: bold; color: #1965e6; margin-top: 5px; }
+        
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; cursor: pointer;}
+        .list-item:last-child { border-bottom: none; }
+        
+        .activity-card { display: flex; gap: 15px; background: white; border-radius: 15px; margin: 0 15px 15px 15px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+        .activity-icon { width: 50px; height: 50px; background: #f0f5ff; border-radius: 12px; display: flex; justify-content: center; align-items: center; font-size: 24px; }
+        .activity-info { flex: 1; }
+        .activity-title { font-weight: bold; font-size: 16px; margin-bottom: 5px; }
+        .activity-desc { font-size: 12px; color: #666; margin-bottom: 10px; line-height: 1.4; }
+        .activity-meta { font-size: 12px; color: #333; line-height: 1.6; }
+        
+        .btn-blue { background: #1965e6; color: white; border: none; padding: 6px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; float: right; }
+        .btn-gray { background: #ccc; color: white; border: none; padding: 6px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: not-allowed; float: right; }
+        .btn-orange { background: #ff8c00; color: white; border: none; padding: 6px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; float: right; }
+
+        .menu-list { background: white; border-radius: 15px; margin: 15px; padding: 0 15px; }
+        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; border-bottom: 1px solid #f0f0f0; font-size: 15px; color: #333; cursor: pointer;}
+        .menu-item:last-child { border-bottom: none; }
+        .menu-item .arrow { color: #ccc; }
+        
+        .status-row { display: flex; justify-content: space-around; text-align: center; margin-top: 15px; }
+        .status-item { cursor: pointer; }
+        .status-item .num { font-size: 20px; font-weight: bold; color: #1965e6; }
+        .status-item .label { font-size: 12px; color: #666; margin-top: 5px; }
+
+        .bottom-nav { position: absolute; bottom: 0; width: 100%; height: 60px; background: white; display: flex; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 100; transition: transform 0.3s ease; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 10px; color: #999; cursor: pointer; }
+        .nav-item.active { color: #1965e6; }
+        .nav-item i { font-size: 20px; margin-bottom: 3px; font-style: normal; }
+
+        /* ========== 二级子页面通用样式 ========== */
+        .sub-page { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #f5f6f8; z-index: 200; display: none; flex-direction: column; transform: translateX(100%); transition: transform 0.3s ease; }
+        .sub-page.active { display: flex; transform: translateX(0); }
+        .sub-header { background: #1965e6; color: white; padding: 45px 15px 15px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 10;}
+        .back-btn { font-size: 24px; font-weight: bold; cursor: pointer; padding-right: 15px; line-height: 1; }
+        .sub-title { flex: 1; text-align: center; font-weight: bold; font-size: 18px; padding-right: 25px; }
+        .sub-content { flex: 1; overflow-y: auto; padding: 15px; }
+        
+        /* 子页面组件 */
+        .sub-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 1px 5px rgba(0,0,0,0.02); }
+        .sub-section-title { font-weight: bold; font-size: 15px; margin-bottom: 10px; color: #333; border-left: 4px solid #1965e6; padding-left: 8px; }
+        .sub-list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px dashed #eee; }
+        .sub-list-item:last-child { border-bottom: none; }
+        .sub-item-left { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+        .sub-item-title { font-size: 14px; color: #333; font-weight: 500; }
+        .sub-item-desc { font-size: 12px; color: #999; }
+        .sub-item-right { font-size: 13px; color: #1965e6; font-weight: bold; }
+        .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #e8f0fe; color: #1965e6; margin-left: 5px;}
+        .tag-success { background: #e6f7eb; color: #10a345; }
+        .tag-warning { background: #fff3e0; color: #ff8c00; }
+        .tag-danger { background: #feeceb; color: #e53935; }
+        
+        /* 模拟表单和输入框 */
+        .form-row { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+        .form-row:last-child { border-bottom: none; }
+        .form-label { color: #666; width: 80px; }
+        .form-value { color: #333; font-weight: 500; }
+        .form-input { border: 1px solid #ddd; padding: 8px 12px; border-radius: 6px; flex: 1; outline: none; font-size: 14px; background: #fafafa; transition: border 0.2s;}
+        .form-input:focus { border-color: #1965e6; background: white; }
+        .big-action-btn { display: block; width: 100%; background: #1965e6; color: white; text-align: center; padding: 15px; border-radius: 25px; font-size: 16px; font-weight: bold; margin-top: 20px; cursor: pointer; border: none; box-shadow: 0 4px 10px rgba(25,101,230,0.3);}
+        
+        /* 上传区域 */
+        .upload-area { border: 1px dashed #1965e6; background: #f0f5ff; border-radius: 10px; height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #1965e6; cursor: pointer; margin-top: 10px; overflow: hidden; position: relative;}
+        .upload-area img { width: 100%; height: 100%; object-fit: cover; }
+        .upload-text { font-size: 14px; font-weight: bold; margin-top: 5px;}
+        
+        .empty-state { text-align: center; padding: 50px 20px; color: #999; font-size: 14px; display: none; }
+        
+        /* 证书卡片样式 */
+        .cert-card { background: linear-gradient(135deg, #fff, #f4f8ff); border: 1px solid #e0e8f5; border-radius: 10px; padding: 15px; margin-bottom: 10px; display: flex; gap: 15px; align-items: center;}
+        .cert-icon { width: 50px; height: 50px; background: #ff8c00; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 24px; color: white;}
+        
+        /* 评价弹窗/页面星级 */
+        .star-rating { font-size: 30px; color: #ccc; cursor: pointer; text-align: center; margin: 20px 0; }
+        .star-rating span { padding: 0 5px; transition: color 0.2s; }
+        .star-rating span.active { color: #ffcc00; }
+        
+        /* 公告样式 */
+        .notice-item { border-bottom: 1px solid #eee; padding: 15px 0; }
+        .notice-item:last-child { border-bottom: none; }
+        .notice-title { font-size: 15px; font-weight: bold; color: #333; margin-bottom: 8px; }
+        .notice-meta { font-size: 12px; color: #999; display: flex; justify-content: space-between; margin-bottom: 8px;}
+        .notice-content { font-size: 13px; color: #666; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- ================= 页面1：首页 ================= -->
+    <div id="page-home" class="page active">
+        <div class="top-header" style="padding-bottom: 20px;">
+            <div class="header-title">
+                <div>
+                    <div style="font-size: 16px;">江西工商职业技术学院</div>
+                    <div style="font-size: 12px; font-weight: normal; opacity: 0.8;">·信息工程学院</div>
+                </div>
+                <div>信工青年成长积分平台</div>
+            </div>
+            <div class="card" style="margin: 10px 0 0 0; color: #333;">
+                <div class="user-info">
+                    <div class="avatar" id="home-avatar" onclick="triggerAvatarUpload()">👩🏻‍🎓</div>
+                    <div class="user-details">
+                        <div style="font-weight: bold; font-size: 16px;" id="home-display-name">张三</div>
+                        <div id="home-display-id">学号：20240101001</div>
+                        <div id="home-display-class">班级：2024级计算机应用技术1班</div>
+                    </div>
+                </div>
+                <div class="progress-container">
+                    <div>需修：20分</div>
+                    <div class="progress-bar-bg"><div class="progress-bar-fill" id="home-progress-bar"></div></div>
+                    <div>已获：<span id="home-display-credits">12.5</span>分</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="font-weight: bold; margin-bottom: 15px;">快捷打卡服务</div>
+            <div class="grid-icons">
+                <div class="icon-item" onclick="openModule('思政学习打卡')"><div class="icon-circle">📋</div>思政学习打卡</div>
+                <div class="icon-item" onclick="openModule('志愿服务打卡')"><div class="icon-circle">🎖️</div>志愿服务打卡</div>
+                <div class="icon-item" onclick="openModule('文体活动打卡')"><div class="icon-circle">📅</div>文体活动打卡</div>
+                <div class="icon-item" onclick="openModule('科创实训打卡')"><div class="icon-circle">💻</div>科创实训打卡</div>
+                <div class="icon-item" onclick="openModule('活动签到打卡')"><div class="icon-circle">✅</div>活动签到打卡</div>
+                <div class="icon-item" onclick="openModule('证书上传抵扣')"><div class="icon-circle">📄</div>证书上传抵扣</div>
+                <div class="icon-item" onclick="openModule('学分明细查询')"><div class="icon-circle">🔍</div>学分明细查询</div>
+                <div class="icon-item" onclick="openModule('学院活动公告')"><div class="icon-circle">📢</div>学院活动公告</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="font-weight: bold; margin-bottom: 15px;">我的第二课堂学分构成</div>
+            <div class="credit-breakdown">
+                <div class="credit-box" onclick="openModule('思政素养明细')">思政素养<div class="score">4.5分</div></div>
+                <div class="credit-box" onclick="openModule('志愿服务明细')">志愿服务<div class="score">2.0分</div></div>
+                <div class="credit-box" onclick="openModule('文体艺术明细')">文体艺术<div class="score">3.0分</div></div>
+                <div class="credit-box" onclick="openModule('创新创业明细')">创新创业<div class="score">1.5分</div></div>
+                <div class="credit-box" onclick="openModule('劳动教育明细')">劳动教育<div class="score">1.5分</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 页面2：活动报名 ================= -->
+    <div id="page-activities" class="page">
+        <div class="top-header" style="padding-bottom: 20px; border-radius: 0;">
+            <div class="header-title">活动报名 🔔</div>
+            <div class="search-box">
+                <span>🔍</span>
+                <input type="text" id="searchInput" placeholder="搜索活动名称、类型、时间" oninput="filterActivities()">
+            </div>
+        </div>
+        <div class="category-tabs" id="categoryTabs">
+            <div class="category-tab active" data-type="全部" onclick="switchCategory(this)">全部</div>
+            <div class="category-tab" data-type="思政学习" onclick="switchCategory(this)">思政学习</div>
+            <div class="category-tab" data-type="志愿服务" onclick="switchCategory(this)">志愿服务</div>
+            <div class="category-tab" data-type="文体活动" onclick="switchCategory(this)">文体活动</div>
+            <div class="category-tab" data-type="科创实践" onclick="switchCategory(this)">科创实践</div>
+        </div>
+        <div style="margin-top: 15px;" id="activityList"></div>
+        <div id="emptyState" class="empty-state">未找到相关活动</div>
+    </div>
+
+    <!-- ================= 页面3：我的学分 ================= -->
+    <div id="page-credits" class="page">
+        <div class="top-header" style="background: #1965e6; padding-bottom: 20px; border-radius: 0;">
+            <div class="header-title">我的学分 📋</div>
+        </div>
+        <div class="card" style="margin-top: -30px; position: relative; z-index: 2;">
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div class="avatar" id="credit-avatar" style="background: #f0f5ff;" onclick="triggerAvatarUpload()">👦🏻</div>
+                <div style="flex: 1;">
+                    <div style="font-size: 24px; font-weight: bold; color: #1965e6; margin-bottom: 10px;">20分 <span style="font-size: 12px; color: #666; font-weight: normal; background: #e8f0fe; padding: 2px 8px; border-radius: 10px;">本学年需修</span></div>
+                    <div style="font-size: 12px; color: #666; margin-bottom: 5px;">已获得 <span id="credit-display-credits">12.5</span>分 | 完成率 <span id="credit-display-rate">62.5</span>%</div>
+                    <div class="progress-bar-bg" style="margin: 0; background: #ccc;"><div class="progress-bar-fill" id="credit-progress-bar"></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div style="font-weight: bold; margin-bottom: 15px;">学分构成</div>
+            <div class="credit-breakdown">
+                <div class="credit-box" onclick="openModule('思政素养明细')"><div class="icon-circle" style="margin: 0 auto 5px;">✅</div>思政素养<div class="score">4.5分</div></div>
+                <div class="credit-box" onclick="openModule('志愿服务明细')"><div class="icon-circle" style="margin: 0 auto 5px;">🛡️</div>志愿服务<div class="score">2.0分</div></div>
+                <div class="credit-box" onclick="openModule('文体艺术明细')"><div class="icon-circle" style="margin: 0 auto 5px;">🎵</div>文体艺术<div class="score">3.0分</div></div>
+                <div class="credit-box" onclick="openModule('创新创业明细')"><div class="icon-circle" style="margin: 0 auto 5px;">💡</div>创新创业<div class="score">1.5分</div></div>
+                <div class="credit-box" onclick="openModule('劳动教育明细')"><div class="icon-circle" style="margin: 0 auto 5px;">🧹</div>劳动教育<div class="score">1.5分</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div style="font-weight: bold; margin-bottom: 10px;">近期学分记录</div>
+            <div class="list-item" onclick="openModule('学分明细查询')">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div class="icon-circle" style="width: 30px; height: 30px; font-size: 12px;">✅</div>
+                    <div><div>思政学习打卡</div><div style="font-size: 12px; color: #999;">2025-11-18</div></div>
+                </div>
+                <div style="color: #1965e6; font-weight: bold;">+2.0分</div>
+            </div>
+            <div class="list-item" onclick="openModule('学分明细查询')">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div class="icon-circle" style="width: 30px; height: 30px; font-size: 12px;">🛡️</div>
+                    <div><div>志愿服务活动</div><div style="font-size: 12px; color: #999;">2025-11-15</div></div>
+                </div>
+                <div style="color: #1965e6; font-weight: bold;">+1.5分</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 页面4：个人中心 ================= -->
+    <div id="page-profile" class="page">
+        <div class="top-header" style="background: #1965e6; padding-bottom: 40px; border-radius: 0;">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="avatar" id="profile-avatar" style="background: white; border: 2px solid #fff;" onclick="triggerAvatarUpload()">👩🏻‍🎓</div>
+                <div>
+                    <div style="font-size: 22px; font-weight: bold; margin-bottom: 5px;" id="profile-display-name">张三</div>
+                    <div style="font-size: 13px; opacity: 0.9; line-height: 1.5;" id="profile-display-info">学号：20240101001<br>班级：2024级计算机应用技术1班</div>
+                </div>
+            </div>
+        </div>
+        <div class="card" style="margin-top: -20px; position: relative; z-index: 2; padding: 20px 10px;">
+            <div class="grid-icons">
+                <div class="icon-item" onclick="openModule('我的活动', 'applied')"><div class="icon-circle" style="background: white; border: 1px solid #eee;">📋</div>我的活动</div>
+                <div class="icon-item" onclick="openModule('我的证书')"><div class="icon-circle" style="background: white; border: 1px solid #eee;">📜</div>我的证书</div>
+                <div class="icon-item" onclick="openModule('学分明细查询')"><div class="icon-circle" style="background: white; border: 1px solid #eee;">✏️</div>学分明细</div>
+                <div class="icon-item" onclick="openModule('系统设置')"><div class="icon-circle" style="background: white; border: 1px solid #eee;">⚙️</div>设置</div>
+            </div>
+        </div>
+        <div class="card">
+            <div style="font-weight: bold; margin-bottom: 10px;">我的活动状态</div>
+            <div class="status-row">
+                <div class="status-item" onclick="openModule('我的活动', 'applied')"><div class="num" id="status-applied">0</div><div class="label">已报名</div></div>
+                <div style="border-left: 1px solid #eee;"></div>
+                <div class="status-item" onclick="openModule('我的活动', 'completed')"><div class="num" id="status-completed">0</div><div class="label">已完成</div></div>
+                <div style="border-left: 1px solid #eee;"></div>
+                <div class="status-item" onclick="openModule('我的活动', 'evaluate')"><div class="num" id="status-evaluate">0</div><div class="label">待评价</div></div>
+            </div>
+        </div>
+        <div class="menu-list">
+            <div class="menu-item" onclick="openModule('个人资料')"><div style="display: flex; align-items: center; gap: 10px;"><span>👤</span> 修改个人资料</div><div class="arrow">›</div></div>
+            <div class="menu-item" onclick="openModule('我的活动', 'applied')"><div style="display: flex; align-items: center; gap: 10px;"><span>📝</span> 报名记录</div><div class="arrow">›</div></div>
+            <div class="menu-item" onclick="openModule('消息通知')"><div style="display: flex; align-items: center; gap: 10px;"><span>💬</span> 消息通知</div><div class="arrow">›</div></div>
+        </div>
+    </div>
+
+    <!-- ================= 底部导航栏 ================= -->
+    <div class="bottom-nav" id="mainBottomNav">
+        <div class="nav-item active" data-target="page-home" onclick="switchTab('page-home', this)"><i>🏠</i><span>首页</span></div>
+        <div class="nav-item" data-target="page-activities" onclick="switchTab('page-activities', this)"><i>📅</i><span>活动报名</span></div>
+        <div class="nav-item" data-target="page-credits" onclick="switchTab('page-credits', this)"><i>🏆</i><span>我的学分</span></div>
+        <div class="nav-item" data-target="page-profile" onclick="switchTab('page-profile', this)"><i>👤</i><span>个人中心</span></div>
+    </div>
+
+    <!-- ================= 通用二级子页面框架 ================= -->
+    <div id="subPage" class="sub-page">
+        <div class="sub-header">
+            <div class="back-btn" onclick="closeSubPage()">‹</div>
+            <div class="sub-title" id="subPageTitle">标题</div>
+        </div>
+        <div class="sub-content" id="subPageContent"></div>
+    </div>
+
+</div>
+
+<!-- 隐藏的文件上传组件 -->
+<input type="file" id="fileUploader" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
+<input type="file" id="avatarUploader" accept="image/*" style="display: none;" onchange="handleAvatarUpload(event)">
+
+<script>
+    // ==========================================
+    // 0. 全局核心数据状态
+    // ==========================================
+    let userData = {
+        name: '张三',
+        studentId: '20240101001',
+        className: '2024级计算机应用技术1班',
+        credits: 12.5,
+        totalCredits: 20,
+        avatar: '👩🏻‍🎓',
+        // 活动状态管理: status 分为 applied(已报名), evaluate(待评价), completed(已完成)
+        // 为了演示，我预设了一些状态
+        myActivities: [
+            { id: 'a1', status: 'completed', rating: 5, comment: '活动很有意义' },
+            { id: 'a2', status: 'evaluate' }
+        ]
+    };
+
+    // 预设评价星数
+    let currentRating = 5;
+
+    // 全量活动数据库
+    const allActivities = [
+        { id: 'a1', title: '思政学习打卡', type: '思政学习', desc: '学习红色经典，完成线上打卡', time: '11月25日 19:00', loc: '线上学习平台', icon: '📘', credit: 1.5 },
+        { id: 'a2', title: '志愿者服务活动', type: '志愿服务', desc: '社区清洁与关爱老人志愿服务', time: '11月27日 14:30', loc: '向阳社区', icon: '🛡️', credit: 2.0 },
+        { id: 'a3', title: '校园文体活动', type: '文体活动', desc: '班级合唱比赛报名', time: '12月02日 18:00', loc: '学生活动中心', icon: '🎵', credit: 1.0 },
+        { id: 'a4', title: '程序设计大赛', type: '科创实践', desc: '挑战算法极限，展现代码魅力', time: '11月28日 09:00', loc: '机房302', icon: '💻', credit: 2.0 },
+        { id: 'a5', title: '青年大学习线下分享', type: '思政学习', desc: '分享学习心得，提升思想觉悟', time: '11月29日 15:00', loc: '教学楼A101', icon: '📖', credit: 1.0 }
+    ];
+
+    // ==========================================
+    // 1. 数据同步与页面刷新
+    // ==========================================
+    function syncUserData() {
+        // 文本更新
+        document.getElementById('home-display-name').innerText = userData.name;
+        document.getElementById('home-display-id').innerText = '学号：' + userData.studentId;
+        document.getElementById('home-display-class').innerText = '班级：' + userData.className;
+        document.getElementById('home-display-credits').innerText = userData.credits;
+        
+        let rate = Math.min((userData.credits / userData.totalCredits) * 100, 100);
+        document.getElementById('home-progress-bar').style.width = rate + '%';
+        document.getElementById('credit-display-credits').innerText = userData.credits;
+        document.getElementById('credit-display-rate').innerText = rate.toFixed(1);
+        document.getElementById('credit-progress-bar').style.width = rate + '%';
+        document.getElementById('profile-display-name').innerText = userData.name;
+        document.getElementById('profile-display-info').innerHTML = `学号：${userData.studentId}<br>班级：${userData.className}`;
+
+        // 头像更新
+        const avatarHTML = userData.avatar.startsWith('data:image') ? `<img src="${userData.avatar}">` : userData.avatar;
+        document.getElementById('home-avatar').innerHTML = avatarHTML;
+        document.getElementById('credit-avatar').innerHTML = avatarHTML;
+        document.getElementById('profile-avatar').innerHTML = avatarHTML;
+
+        // 状态数字计算
+        let countApplied = userData.myActivities.filter(a => a.status === 'applied').length;
+        let countEvaluate = userData.myActivities.filter(a => a.status === 'evaluate').length;
+        let countCompleted = userData.myActivities.filter(a => a.status === 'completed').length;
+        
+        document.getElementById('status-applied').innerText = countApplied;
+        document.getElementById('status-evaluate').innerText = countEvaluate;
+        document.getElementById('status-completed').innerText = countCompleted;
+
+        // 重新渲染列表
+        renderActivityList();
+    }
+
+    function switchTab(targetId, element) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(targetId).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        element.classList.add('active');
+        closeSubPage();
+    }
+
+    // 渲染活动报名大厅
+    function renderActivityList() {
+        const listContainer = document.getElementById('activityList');
+        listContainer.innerHTML = ''; 
+        allActivities.forEach(act => {
+            // 查找用户是否报过名
+            const myAct = userData.myActivities.find(a => a.id === act.id);
+            
+            let btnHTML = `<button class="btn-blue" onclick="event.stopPropagation(); openModule('活动详情', '${act.id}')">立即报名</button>`;
+            if (myAct) {
+                if (myAct.status === 'applied') btnHTML = `<button class="btn-gray">已报名</button>`;
+                if (myAct.status === 'evaluate') btnHTML = `<button class="btn-orange">待评价</button>`;
+                if (myAct.status === 'completed') btnHTML = `<button class="btn-gray">已完成</button>`;
+            }
+
+            const searchData = `${act.title} ${act.desc} ${act.loc}`.toLowerCase();
+            listContainer.innerHTML += `
+                <div class="activity-card" data-type="${act.type}" data-search="${searchData}" onclick="openModule('活动详情', '${act.id}')">
+                    <div class="activity-icon" style="color: #1965e6; background: #e8f0fe;">${act.icon}</div>
+                    <div class="activity-info">
+                        <div style="display: flex; justify-content: space-between;">
+                            <div class="activity-title">${act.title}</div>
+                            ${btnHTML}
+                        </div>
+                        <div class="activity-desc">${act.desc}</div>
+                        <div class="activity-meta">${act.time}<br>${act.loc}</div>
+                    </div>
+                </div>
+            `;
+        });
+        filterActivities(); 
+    }
+
+    // ==========================================
+    // 2. 核心业务逻辑
+    // ==========================================
+    // 报名活动
+    function confirmApply(actId) {
+        if (userData.myActivities.find(a => a.id === actId)) {
+            alert('您已经报名过了！'); return;
+        }
+        userData.myActivities.push({ id: actId, status: 'applied' });
+        syncUserData();
+        alert('报名成功！去“我的活动”查看吧。');
+        closeSubPage();
+    }
+
+    // 打开评价界面
+    function openEvaluate(actId) {
+        currentRating = 5; // 默认5星
+        let act = allActivities.find(a => a.id === actId);
+        document.getElementById('subPageTitle').innerText = '活动评价';
+        
+        let contentHTML = `
+            <div class="sub-card">
+                <div style="text-align: center; font-size: 16px; font-weight: bold; margin: 10px 0;">${act.title}</div>
+                <div style="text-align: center; color: #999; font-size: 13px;">请为本次活动打分</div>
+                <div class="star-rating" id="starRating">
+                    <span onclick="setRating(1)" class="active">★</span>
+                    <span onclick="setRating(2)" class="active">★</span>
+                    <span onclick="setRating(3)" class="active">★</span>
+                    <span onclick="setRating(4)" class="active">★</span>
+                    <span onclick="setRating(5)" class="active">★</span>
+                </div>
+                <textarea id="commentInput" style="width: 100%; height: 100px; border: 1px solid #ddd; border-radius: 8px; padding: 10px; font-size: 14px; outline: none; resize: none;" placeholder="说说你的活动感受吧..."></textarea>
+            </div>
+            <button class="big-action-btn" onclick="submitEvaluate('${act.id}')">提 交 评 价</button>
+        `;
+        document.getElementById('subPageContent').innerHTML = contentHTML;
+        document.getElementById('subPage').classList.add('active');
+        document.getElementById('mainBottomNav').style.transform = 'translateY(100%)';
+    }
+
+    function setRating(val) {
+        currentRating = val;
+        const stars = document.querySelectorAll('#starRating span');
+        stars.forEach((star, index) => {
+            if (index < val) star.classList.add('active');
+            else star.classList.remove('active');
+        });
+    }
+
+    function submitEvaluate(actId) {
+        const comment = document.getElementById('commentInput').value;
+        let record = userData.myActivities.find(a => a.id === actId);
+        if(record) {
+            record.status = 'completed';
+            record.rating = currentRating;
+            record.comment = comment;
+            // 加分逻辑
+            let act = allActivities.find(a => a.id === actId);
+            userData.credits += act.credit;
+            
+            syncUserData();
+            alert('评价成功！活动学分已到账。');
+            closeSubPage();
+        }
+    }
+
+    // ==========================================
+    // 3. 页面跳转与渲染核心
+    // ==========================================
+    function openModule(title, extraParam = '') {
+        document.getElementById('subPageTitle').innerText = title;
+        let contentHTML = '';
+
+        // --- 活动大厅详情页 ---
+        if (title === '活动详情') {
+            const act = allActivities.find(a => a.id === extraParam);
+            const myRecord = userData.myActivities.find(a => a.id === extraParam);
+            
+            let btnAction = `<button class="big-action-btn" onclick="confirmApply('${act.id}')">确 认 报 名</button>`;
+            if (myRecord) {
+                if(myRecord.status === 'applied') btnAction = `<button class="big-action-btn" style="background:#ccc;box-shadow:none;">已 报 名</button>`;
+                if(myRecord.status === 'evaluate') btnAction = `<button class="big-action-btn" style="background:#ff8c00;box-shadow:none;" onclick="openEvaluate('${act.id}')">去 评 价</button>`;
+                if(myRecord.status === 'completed') btnAction = `<button class="big-action-btn" style="background:#ccc;box-shadow:none;">活 动 已 完 成</button>`;
+            }
+
+            contentHTML = `
+                <div class="sub-card">
+                    <div style="text-align: center; font-size: 50px; margin: 10px 0;">${act.icon}</div>
+                    <h2 style="font-size: 18px; color: #333; text-align: center; margin-bottom: 15px;">${act.title}</h2>
+                    <div class="form-row"><span class="form-label">活动时间</span><span class="form-value">${act.time}</span></div>
+                    <div class="form-row"><span class="form-label">活动地点</span><span class="form-value">${act.loc}</span></div>
+                    <div class="form-row"><span class="form-label">可获学分</span><span class="form-value" style="color: #1965e6;">${act.credit} 分</span></div>
+                    <div style="margin-top: 15px; font-size: 13px; color: #666; line-height: 1.6;">
+                        活动说明：请提前10分钟到达现场，遵守活动纪律。活动结束后请及时在系统中完成评价，方可获得学分。
+                    </div>
+                </div>
+                ${btnAction}
+            `;
+        }
+        // --- 我的活动页 ---
+        else if (title === '我的活动') {
+            const filterType = extraParam; // applied, evaluate, completed
+            const myActList = userData.myActivities.filter(a => a.status === filterType);
+            
+            if (myActList.length === 0) {
+                contentHTML = `<div class="sub-card" style="text-align: center; padding: 40px; color: #999;"><div style="font-size: 40px; margin-bottom: 10px;">📭</div>暂无相关活动记录</div>`;
+            } else {
+                contentHTML = `<div class="sub-card"><div class="sub-section-title">${filterType==='applied'?'已报名':filterType==='evaluate'?'待评价':'已完成'}的活动</div>`;
+                myActList.forEach(record => {
+                    const act = allActivities.find(a => a.id === record.id);
+                    let actionBtn = '';
+                    if(record.status === 'evaluate') actionBtn = `<button class="btn-orange" onclick="openEvaluate('${act.id}')">去评价</button>`;
+                    if(record.status === 'completed') actionBtn = `<span style="color:#10a345;font-size:12px;">已评价 ${record.rating}星</span>`;
+
+                    contentHTML += `
+                        <div class="sub-list-item">
+                            <div class="sub-item-left">
+                                <span class="sub-item-title">${act.title}</span>
+                                <span class="sub-item-desc">${act.time} | ${act.loc}</span>
+                            </div>
+                            <div class="sub-item-right">${actionBtn}</div>
+                        </div>
+                    `;
+                });
+                contentHTML += `</div>`;
+            }
+        }
+        // --- 文体活动打卡 ---
+        else if (title === '文体活动打卡') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">近期文体活动</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">校园十佳歌手大赛</span><span class="sub-item-desc">2025-11-20 大礼堂</span></div><div class="sub-item-right" style="color:#10a345;">已打卡</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">秋季运动会方阵</span><span class="sub-item-desc">2025-10-15 田径场</span></div><div class="sub-item-right" style="color:#10a345;">已打卡</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">书法绘画展览参观</span><span class="sub-item-desc">2025-11-25 艺术楼</span></div><div class="sub-item-right" style="color:#ff8c00;">去打卡</div></div>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-section-title">上传活动凭证</div>
+                    <div class="upload-area" onclick="triggerUpload()"><div style="font-size:30px;">📸</div><div class="upload-text">点击上传现场照片</div></div>
+                    <button class="big-action-btn" onclick="alert('提交成功！')">提交凭证</button>
+                </div>
+            `;
+        }
+        // --- 活动签到打卡 ---
+        else if (title === '活动签到打卡') {
+            contentHTML = `
+                <div class="sub-card" style="text-align: center; padding: 30px;">
+                    <div style="font-size: 50px; color: #1965e6; margin-bottom: 15px;">📷</div>
+                    <div style="font-weight: bold; margin-bottom: 10px;">现场扫码签到</div>
+                    <button class="btn-blue" style="float:none; padding:10px 30px; font-size:16px;" onclick="alert('请对准现场二维码扫码！')">点击扫码</button>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-section-title">今日签到记录</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">Web前端实训讲座</span><span class="sub-item-desc">09:00 - 已签到</span></div><div class="sub-item-right" style="color:#10a345;">正常</div></div>
+                </div>
+            `;
+        }
+        // --- 证书上传抵扣 ---
+        else if (title === '证书上传抵扣') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">证书信息录入</div>
+                    <div class="form-row"><span class="form-label">证书名称</span><input type="text" class="form-input" placeholder="如：大学英语四级"></div>
+                    <div class="form-row"><span class="form-label">级别</span><select class="form-input"><option>国家级</option><option>省级</option><option>校级</option></select></div>
+                    <div class="upload-area" onclick="triggerUpload()"><div style="font-size:30px;">📄</div><div class="upload-text">上传证书照片</div></div>
+                    <button class="big-action-btn" onclick="alert('已提交审核！')">提交审核</button>
+                </div>
+            `;
+        }
+        // --- 学分明细查询 ---
+        else if (title === '学分明细查询' || title.includes('明细')) {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">学分明细流水</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">思政学习打卡</span><span class="sub-item-desc">2025-11-18</span></div><div class="sub-item-right" style="color:#10a345;">+2.0</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">社区志愿清扫</span><span class="sub-item-desc">2025-11-15</span></div><div class="sub-item-right" style="color:#10a345;">+1.5</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">青年大学习未完成</span><span class="sub-item-desc">2025-10-15</span></div><div class="sub-item-right" style="color:#e53935;">-0.5</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">互联网+讲座</span><span class="sub-item-desc">2025-10-10</span></div><div class="sub-item-right" style="color:#10a345;">+0.5</div></div>
+                </div>
+            `;
+        }
+        // --- 学院活动公告 ---
+        else if (title === '学院活动公告') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="notice-item">
+                        <div class="notice-title">关于2025年秋季第二课堂学分认定的通知</div>
+                        <div class="notice-meta"><span>发布部门：学院团委</span><span>11-20</span></div>
+                        <div class="notice-content">请各位同学登录系统核对个人学分明细，如有遗漏请及时反馈...</div>
+                    </div>
+                    <div class="notice-item">
+                        <div class="notice-title">信息工程学院“迎新杯”篮球赛报名</div>
+                        <div class="notice-meta"><span>发布部门：学生会</span><span>11-15</span></div>
+                        <div class="notice-content">丰富课余生活，增强班级凝聚力，请各班体育委员积极组队...</div>
+                    </div>
+                    <div class="notice-item">
+                        <div class="notice-title">关于开展志愿清扫活动的通知</div>
+                        <div class="notice-meta"><span>发布部门：青协</span><span>11-10</span></div>
+                        <div class="notice-content">本周六上午前往向阳社区进行清扫，请报名同学准时集合...</div>
+                    </div>
+                </div>
+            `;
+        }
+        // --- 我的证书 ---
+        else if (title === '我的证书') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="cert-card">
+                        <div class="cert-icon">🎓</div>
+                        <div>
+                            <div style="font-weight:bold; font-size:15px; color:#333;">全国计算机等级考试二级</div>
+                            <div style="font-size:12px; color:#666; margin-top:5px;">颁发机构：教育部考试中心 | 2025-09</div>
+                            <div style="font-size:12px; color:#1965e6; margin-top:5px;">已抵扣学分 +2.0</div>
+                        </div>
+                    </div>
+                    <div class="cert-card">
+                        <div class="cert-icon" style="background:#10a345;">🏅</div>
+                        <div>
+                            <div style="font-weight:bold; font-size:15px; color:#333;">校级优秀共青团员</div>
+                            <div style="font-size:12px; color:#666; margin-top:5px;">颁发机构：校团委 | 2025-05</div>
+                            <div style="font-size:12px; color:#1965e6; margin-top:5px;">已抵扣学分 +1.0</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        // --- 个人资料 ---
+        else if (title === '个人资料') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div style="text-align: center; padding: 15px 0;">
+                        <div class="avatar" style="margin: 0 auto; width: 80px; height: 80px; font-size: 40px;" onclick="triggerAvatarUpload()">
+                            ${userData.avatar.startsWith('data:image') ? `<img src="${userData.avatar}">` : userData.avatar}
+                        </div>
+                        <div style="color: #1965e6; font-size: 14px; margin-top: 10px;" onclick="triggerAvatarUpload()">点击更换头像</div>
+                    </div>
+                    <div class="form-row"><span class="form-label">姓名</span><input type="text" id="edit-name" class="form-input" value="${userData.name}"></div>
+                    <div class="form-row"><span class="form-label">学号</span><input type="text" id="edit-studentId" class="form-input" value="${userData.studentId}"></div>
+                    <div class="form-row"><span class="form-label">专业班级</span><input type="text" id="edit-className" class="form-input" value="${userData.className}"></div>
+                </div>
+                <button class="big-action-btn" onclick="saveProfile()">保 存 修 改</button>
+            `;
+        }
+        // 默认
+        else {
+            contentHTML = `<div class="sub-card" style="text-align: center; color: #999; padding: 30px;">模块完善中...</div>`;
+        }
+
+        document.getElementById('subPageContent').innerHTML = contentHTML;
+        document.getElementById('subPage').classList.add('active');
+        document.getElementById('mainBottomNav').style.transform = 'translateY(100%)';
+        document.getElementById('subPageContent').scrollTop = 0;
+    }
+
+    function closeSubPage() {
+        document.getElementById('subPage').classList.remove('active');
+        document.getElementById('mainBottomNav').style.transform = 'translateY(0)';
+    }
+
+    // 保存个人信息
+    function saveProfile() {
+        const newName = document.getElementById('edit-name').value;
+        const newId = document.getElementById('edit-studentId').value;
+        const newClass = document.getElementById('edit-className').value;
+        if(!newName || !newId || !newClass) return alert("请填写完整信息！");
+        
+        userData.name = newName;
+        userData.studentId = newId;
+        userData.className = newClass;
+        
+        syncUserData();
+        alert('保存成功！');
+        closeSubPage();
+    }
+
+    // ==========================================
+    // 4. 上传功能、搜索与筛选
+    // ==========================================
+    function triggerAvatarUpload() { document.getElementById('avatarUploader').click(); }
+    function triggerUpload() { document.getElementById('fileUploader').click(); }
+
+    function handleAvatarUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                userData.avatar = e.target.result; 
+                syncUserData(); 
+                if(document.getElementById('subPageTitle').innerText === '个人资料') openModule('个人资料'); 
+            };
+            reader.readAsDataURL(file);
+        }
+        event.target.value = '';
+    }
+
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const uploadContainer = document.getElementById('upload-container');
+                if(uploadContainer) uploadContainer.innerHTML = `<img src="${e.target.result}" alt="预览">`;
+            };
+            reader.readAsDataURL(file);
+        }
+        event.target.value = '';
+    }
+
+    let currentCategory = '全部';
+    function switchCategory(element) {
+        document.querySelectorAll('.category-tab').forEach(tab => tab.classList.remove('active'));
+        element.classList.add('active');
+        currentCategory = element.getAttribute('data-type');
+        filterActivities();
+    }
+
+    function filterActivities() {
+        const searchText = document.getElementById('searchInput').value.toLowerCase().trim();
+        const cards = document.querySelectorAll('#activityList .activity-card');
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const typeMatch = (currentCategory === '全部' || card.getAttribute('data-type') === currentCategory);
+            const searchMatch = (searchText === '' || card.getAttribute('data-search').includes(searchText));
+            if (typeMatch && searchMatch) {
+                card.style.display = 'flex';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        document.getElementById('emptyState').style.display = (visibleCount === 0) ? 'block' : 'none';
+    }
+
+    // 初始化
+    syncUserData();
+</script>
+</body>
+</html>
