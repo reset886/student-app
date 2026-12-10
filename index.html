@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>信息工程学院第二课堂</title>
+    <style>
+        /* ========== 基础与布局 ========== */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        /* 👇 这里设置了全局背景图 👇 */
+        body { 
+            background-color: #f5f6f8; 
+            display: flex; justify-content: center; height: 100vh; overflow: hidden; 
+            /* 如果您把图片命名为 bg.jpg 放在同目录下，请保留下面这行；如果没有图片，它会显示默认的浅灰色 */
+            background-image: url('bg.jpg'); 
+            background-size: cover; 
+            background-position: center; 
+        }
+        
+        .app-container { width: 100%; max-width: 414px; height: 100%; background-color: rgba(245, 246, 248, 0.85); /* 半透明遮罩，让背景透出来但文字清晰 */ position: relative; display: flex; flex-direction: column; overflow: hidden; backdrop-filter: blur(5px);}
+        .page { display: none; flex: 1; overflow-y: auto; padding-bottom: 70px; -webkit-overflow-scrolling: touch; height: 100%; }
+        .page.active { display: block; }
+        
+        /* ========== 顶部与卡片 ========== */
+        .top-header { background: linear-gradient(rgba(11, 59, 160, 0.85), rgba(25, 101, 230, 0.85)); color: white; padding: 20px; padding-top: 50px; border-radius: 0 0 20px 20px; }
+        .header-title { font-size: 20px; font-weight: bold; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .search-box { background: rgba(255,255,255,0.9); border-radius: 20px; padding: 10px 15px; display: flex; align-items: center; color: #333; font-size: 14px; }
+        .search-box input { border: none; outline: none; background: transparent; width: 100%; margin-left: 5px; font-size: 14px; color: #333; }
+        
+        .category-tabs { display: flex; gap: 20px; padding: 15px; background: white; font-size: 14px; color: #666; overflow-x: auto; border-bottom: 1px solid #eee; white-space: nowrap; }
+        .category-tab { cursor: pointer; padding-bottom: 5px; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .category-tab.active { color: #1965e6; font-weight: bold; border-bottom-color: #1965e6; }
+
+        .card { background: rgba(255, 255, 255, 0.95); border-radius: 15px; margin: 15px; padding: 20px 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: relative; overflow: hidden; }
+        .card-bg-grid { position: absolute; top:0; left:0; width:100%; height:100%; background-size: 20px 20px; background-image: linear-gradient(to right, rgba(0,0,0,0.02) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.02) 1px, transparent 1px); z-index: 0; pointer-events: none;}
+        .card-content { position: relative; z-index: 1; }
+        .card-title { font-weight: bold; font-size: 16px; margin-bottom: 15px; color: #333; }
+
+        .user-info { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        .avatar { width: 60px; height: 60px; border-radius: 50%; background: #e0e0e0; display: flex; justify-content: center; align-items: center; font-size: 30px; overflow: hidden; cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1);}
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .user-details { flex: 1; font-size: 14px; line-height: 1.6; }
+        
+        .progress-container { background: rgba(232, 240, 254, 0.9); border-radius: 10px; padding: 15px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: #333; }
+        .progress-bar-bg { flex: 1; height: 8px; background: #ccc; border-radius: 4px; margin: 0 15px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: #1965e6; border-radius: 4px; width: 62.5%; transition: width 0.3s; }
+        
+        .grid-icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px 10px; text-align: center; font-size: 12px; color: #333; }
+        .icon-item { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; }
+        
+        .icon-gradient { width: 50px; height: 50px; border-radius: 14px; display: flex; justify-content: center; align-items: center; font-size: 24px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: transform 0.2s;}
+        .icon-item:active .icon-gradient { transform: scale(0.95); }
+        
+        .bg-blue { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .bg-red { background: linear-gradient(135deg, #ff0844 0%, #ffb199 100%); }
+        .bg-green { background: linear-gradient(135deg, #0ba360 0%, #3cba92 100%); }
+        .bg-orange { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); }
+        .bg-purple { background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%); }
+        .bg-cyan { background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%); }
+        .bg-dark { background: linear-gradient(135deg, #434343 0%, #000000 100%); }
+
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; cursor: pointer;}
+        .list-item:last-child { border-bottom: none; }
+        
+        .activity-card { display: flex; gap: 15px; background: white; border-radius: 15px; margin: 0 15px 15px 15px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+        .activity-icon { width: 50px; height: 50px; background: #f0f5ff; border-radius: 12px; display: flex; justify-content: center; align-items: center; font-size: 24px; }
+        .activity-info { flex: 1; }
+        .activity-title { font-weight: bold; font-size: 16px; margin-bottom: 5px; }
+        .activity-desc { font-size: 12px; color: #666; margin-bottom: 10px; line-height: 1.4; }
+        .activity-meta { font-size: 12px; color: #333; line-height: 1.6; }
+        
+        .btn-blue { background: #1965e6; color: white; border: none; padding: 6px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; float: right; }
+        .btn-gray { background: #ccc; color: white; border: none; padding: 6px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: not-allowed; float: right; }
+        .btn-orange { background: #ff8c00; color: white; border: none; padding: 6px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; float: right; }
+
+        .menu-list { background: white; border-radius: 15px; margin: 15px; padding: 0 15px; }
+        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; border-bottom: 1px solid #f0f0f0; font-size: 15px; color: #333; cursor: pointer;}
+        .menu-item:last-child { border-bottom: none; }
+        .menu-item .arrow { color: #ccc; }
+        
+        .status-row { display: flex; justify-content: space-around; text-align: center; margin-top: 15px; }
+        .status-item { cursor: pointer; }
+        .status-item .num { font-size: 20px; font-weight: bold; color: #1965e6; }
+        .status-item .label { font-size: 12px; color: #666; margin-top: 5px; }
+
+        .bottom-nav { position: absolute; bottom: 0; width: 100%; height: 60px; background: white; display: flex; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 100; transition: transform 0.3s ease; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 10px; color: #999; cursor: pointer; }
+        .nav-item.active { color: #1965e6; }
+        .nav-item i { font-size: 20px; margin-bottom: 3px; font-style: normal; }
+
+        /* ========== 二级子页面 ========== */
+        .sub-page { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(245, 246, 248, 0.95); backdrop-filter: blur(10px); z-index: 200; display: none; flex-direction: column; transform: translateX(100%); transition: transform 0.3s ease; }
+        .sub-page.active { display: flex; transform: translateX(0); }
+        .sub-header { background: #1965e6; color: white; padding: 45px 15px 15px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 10;}
+        .back-btn { font-size: 24px; font-weight: bold; cursor: pointer; padding-right: 15px; line-height: 1; }
+        .sub-title { flex: 1; text-align: center; font-weight: bold; font-size: 18px; padding-right: 25px; }
+        .sub-content { flex: 1; overflow-y: auto; padding: 15px; }
+        
+        .sub-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 1px 5px rgba(0,0,0,0.02); }
+        .sub-section-title { font-weight: bold; font-size: 15px; margin-bottom: 10px; color: #333; border-left: 4px solid #1965e6; padding-left: 8px; }
+        .sub-list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px dashed #eee; }
+        .sub-list-item:last-child { border-bottom: none; }
+        .sub-item-left { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+        .sub-item-title { font-size: 14px; color: #333; font-weight: 500; }
+        .sub-item-desc { font-size: 12px; color: #999; }
+        .sub-item-right { font-size: 13px; color: #1965e6; font-weight: bold; }
+        .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #e8f0fe; color: #1965e6; margin-left: 5px;}
+        
+        .form-row { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+        .form-row:last-child { border-bottom: none; }
+        .form-label { color: #666; width: 80px; }
+        .form-value { color: #333; font-weight: 500; }
+        .form-input { border: 1px solid #ddd; padding: 8px 12px; border-radius: 6px; flex: 1; outline: none; font-size: 14px; background: #fafafa; transition: border 0.2s;}
+        .form-input:focus { border-color: #1965e6; background: white; }
+        .big-action-btn { display: block; width: 100%; background: #1965e6; color: white; text-align: center; padding: 15px; border-radius: 25px; font-size: 16px; font-weight: bold; margin-top: 20px; cursor: pointer; border: none; box-shadow: 0 4px 10px rgba(25,101,230,0.3);}
+        
+        .upload-area { border: 1px dashed #1965e6; background: #f0f5ff; border-radius: 10px; height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #1965e6; cursor: pointer; margin-top: 10px; overflow: hidden;}
+        .upload-area img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .medal { width: 80px; height: 80px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 40px; margin: 0 auto 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        
+        .timetable { width: 100%; border-collapse: collapse; font-size: 11px; text-align: center; }
+        .timetable th, .timetable td { border: 1px solid #eee; padding: 8px 2px; }
+        .timetable th { background: #f8f9fb; color: #666; }
+        .course { background: #e8f0fe; color: #1965e6; border-radius: 4px; padding: 4px; margin-bottom: 2px; font-weight: bold;}
+        /* ========== 登录页 ========== */
+        #loginPage {
+            position: fixed; inset: 0; z-index: 9999;
+            background-color: #0b2a6b;
+            background-image: linear-gradient(165deg, rgba(8, 30, 80, 0.86) 0%, rgba(11, 59, 160, 0.62) 42%, rgba(25, 101, 230, 0.72) 100%), url('bg.jpg'), url('https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VtKVbNqkLoEzYOxdvTmcS3rFnse');
+            background-size: cover, cover, cover;
+            background-position: center, center, center;
+            background-repeat: no-repeat, no-repeat, no-repeat;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+        #loginPage.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        .login-wrap { min-height: 100%; max-width: 400px; margin: 0 auto; padding: 48px 22px 24px; display: flex; flex-direction: column; justify-content: center; }
+
+        .login-brand { text-align: center; color: #fff; margin-bottom: 24px; }
+        .login-logo { width: 66px; height: 66px; margin: 0 auto 14px; border-radius: 22px; background: linear-gradient(135deg, rgba(255,255,255,0.26), rgba(255,255,255,0.08)); border: 1px solid rgba(255,255,255,0.38); display: flex; justify-content: center; align-items: center; font-size: 32px; box-shadow: 0 10px 26px rgba(0,0,0,0.25); }
+        .login-title { font-size: 22px; font-weight: 700; letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+        .login-sub { font-size: 12px; opacity: 0.78; margin-top: 7px; letter-spacing: 0.5px; }
+
+        .login-card { background: rgba(255,255,255,0.96); border-radius: 20px; padding: 22px 20px 18px; box-shadow: 0 18px 40px rgba(4,20,60,0.35); }
+        .login-card-title { font-size: 18px; font-weight: 700; color: #1c2b46; margin-bottom: 4px; }
+        .login-card-desc { font-size: 12px; color: #8a94a6; margin-bottom: 18px; }
+
+        .login-field { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; background: #f5f7fb; border: 1px solid #e7ecf5; border-radius: 12px; margin-bottom: 12px; transition: border 0.2s, background 0.2s, box-shadow 0.2s; }
+        .login-field:focus-within { border-color: #1965e6; background: #fff; box-shadow: 0 0 0 3px rgba(25,101,230,0.10); }
+        .login-field .field-icon { font-size: 16px; opacity: 0.75; }
+        .login-field input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; font-size: 15px; color: #1c2b46; }
+        .login-field input::placeholder { color: #a6b0c2; font-size: 14px; }
+        .login-field input[type="number"]::-webkit-outer-spin-button,
+        .login-field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .pwd-toggle { font-size: 15px; cursor: pointer; opacity: 0.6; padding: 6px; user-select: none; }
+        .pwd-toggle:active { opacity: 0.9; }
+
+        .captcha-box { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; flex-shrink: 0; background: #eef4ff; border: 1px solid #cfe0ff; border-radius: 8px; cursor: pointer; user-select: none; }
+        .captcha-question { font-size: 15px; font-weight: 700; color: #1965e6; letter-spacing: 0.5px; font-family: "Courier New", Courier, monospace; }
+        .captcha-refresh { font-size: 14px; color: #7d8ca5; }
+        .captcha-box:active { background: #e2edff; }
+
+        .login-msg { min-height: 17px; font-size: 12px; color: #e53935; margin: 2px 2px 8px; line-height: 1.5; }
+        .login-msg.ok { color: #10a345; }
+
+        .login-btn { width: 100%; height: 48px; border: none; border-radius: 24px; background: linear-gradient(135deg, #1965e6, #0b3ba0); color: #fff; font-size: 16px; font-weight: 700; letter-spacing: 4px; cursor: pointer; box-shadow: 0 8px 18px rgba(25,101,230,0.35); transition: transform 0.15s, box-shadow 0.2s; }
+        .login-btn:active { transform: scale(0.985); box-shadow: 0 4px 10px rgba(25,101,230,0.3); }
+
+        .login-links { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 16px; font-size: 13px; color: #1965e6; }
+        .login-links span { cursor: pointer; padding: 4px 2px; }
+        .login-links span:active { opacity: 0.7; }
+        .login-links .divider { color: #d5dbe5; cursor: default; }
+
+        .login-tip { text-align: center; margin-top: 16px; }
+        .login-tip span { display: inline-block; font-size: 11px; color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); padding: 6px 12px; border-radius: 20px; backdrop-filter: blur(4px); }
+        .login-footer { text-align: center; margin-top: 20px; font-size: 11px; color: rgba(255,255,255,0.45); }
+
+        /* ========== 注册 / 找回密码 弹层 ========== */
+        .auth-modal { position: fixed; inset: 0; z-index: 10000; display: none; align-items: flex-end; justify-content: center; background: rgba(6,18,45,0.5); backdrop-filter: blur(2px); }
+        .auth-modal.active { display: flex; }
+        .auth-sheet { width: 100%; max-width: 414px; max-height: 88vh; display: flex; flex-direction: column; background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.2); animation: sheetUp 0.28s ease; }
+        @keyframes sheetUp { from { transform: translateY(26px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+        .auth-sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 14px; border-bottom: 1px solid #f0f3f8; }
+        .auth-sheet-head h3 { font-size: 17px; color: #1c2b46; }
+        .auth-close { font-size: 22px; line-height: 1; color: #9aa4b5; cursor: pointer; padding: 0 4px; }
+        .auth-sheet-body { padding: 16px 20px 24px; overflow-y: auto; }
+        .auth-field { margin-bottom: 13px; }
+        .auth-field label { display: block; font-size: 12px; color: #6b7688; margin-bottom: 6px; }
+        .auth-field input { width: 100%; height: 44px; padding: 0 12px; font-size: 14px; color: #1c2b46; background: #f7f9fc; border: 1px solid #e7ecf5; border-radius: 10px; outline: none; transition: 0.2s; }
+        .auth-field input:focus { background: #fff; border-color: #1965e6; box-shadow: 0 0 0 3px rgba(25,101,230,0.08); }
+        .auth-field input::placeholder { color: #a6b0c2; }
+        .auth-msg { min-height: 17px; font-size: 12px; color: #e53935; margin: 2px 0 10px; line-height: 1.5; }
+        .auth-submit { width: 100%; height: 46px; border: none; border-radius: 23px; background: linear-gradient(135deg, #1965e6, #0b3ba0); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 16px rgba(25,101,230,0.28); }
+        .auth-submit:active { transform: scale(0.99); }
+    </style>
+</head>
+<body>
+
+<!-- ================= 登录页（进入小程序前） ================= -->
+<div id="loginPage">
+    <div class="login-wrap">
+        <div class="login-brand">
+            <div class="login-logo">🎓</div>
+            <div class="login-title">信息工程学院第二课堂</div>
+            <div class="login-sub">江西工商职业技术学院 · 学生成长服务平台</div>
+        </div>
+
+        <div class="login-card">
+            <div class="login-card-title">账号登录</div>
+            <div class="login-card-desc">请使用学号登录，首次使用需先注册</div>
+
+            <div class="login-field">
+                <span class="field-icon">👤</span>
+                <input type="text" id="loginAccount" autocomplete="username" placeholder="请输入学号 / 手机号">
+            </div>
+
+            <div class="login-field">
+                <span class="field-icon">🔒</span>
+                <input type="password" id="loginPassword" autocomplete="current-password" placeholder="请输入登录密码">
+                <span class="pwd-toggle" id="pwdToggle" onclick="togglePwd()">👁</span>
+            </div>
+
+            <div class="login-field">
+                <span class="field-icon">🧮</span>
+                <input type="number" id="loginCaptcha" inputmode="numeric" placeholder="请输入算式结果">
+                <div class="captcha-box" onclick="newCaptcha()" title="点击换一题">
+                    <span class="captcha-question" id="captchaQuestion">6 + 7 = ?</span>
+                    <span class="captcha-refresh">↻</span>
+                </div>
+            </div>
+
+            <div class="login-msg" id="loginMsg"></div>
+
+            <button class="login-btn" onclick="doLogin()">登 录</button>
+
+            <div class="login-links">
+                <span onclick="renderAuthModal('register')">注册账号</span>
+                <span class="divider">|</span>
+                <span onclick="renderAuthModal('forgot')">忘记密码</span>
+            </div>
+        </div>
+
+        <div class="login-tip"><span>演示账号 20240101001 · 密码 123456</span></div>
+        <div class="login-footer">© 江西工商职业技术学院 · 信息工程学院</div>
+    </div>
+</div>
+
+<!-- ================= 注册 / 找回密码 弹层 ================= -->
+<div id="authModal" class="auth-modal">
+    <div class="auth-sheet">
+        <div class="auth-sheet-head">
+            <h3 id="authModalTitle">注册新账号</h3>
+            <span class="auth-close" onclick="closeAuthModal()">×</span>
+        </div>
+        <div class="auth-sheet-body" id="authModalBody"></div>
+    </div>
+</div>
+
+<div class="app-container">
+    
+    <!-- ================= 页面1：首页 ================= -->
+    <div id="page-home" class="page active">
+        <div class="top-header" style="padding-bottom: 20px;">
+            <div class="header-title">
+                <div>
+                    <div style="font-size: 16px;">江西工商职业技术学院</div>
+                    <div style="font-size: 12px; font-weight: normal; opacity: 0.8;">·信息工程学院</div>
+                </div>
+                <div>信息工程学院第二课堂</div>
+            </div>
+            <div class="card" style="margin: 10px 0 0 0; color: #333;">
+                <div class="card-bg-grid"></div>
+                <div class="card-content">
+                    <div class="user-info">
+                        <div class="avatar" id="home-avatar" onclick="triggerAvatarUpload()">👩🏻‍🎓</div>
+                        <div class="user-details">
+                            <div style="font-weight: bold; font-size: 16px;" id="home-display-name">张三</div>
+                            <div id="home-display-id">学号：20240101001</div>
+                            <div id="home-display-class">班级：2024级计算机应用技术1班</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-bg-grid"></div>
+            <div class="card-content">
+                <div class="card-title">快捷打卡服务</div>
+                <div class="grid-icons">
+                    <div class="icon-item" onclick="openModule('思政学习打卡')"><div class="icon-gradient bg-blue">📋</div>思政学习打卡</div>
+                    <div class="icon-item" onclick="openModule('志愿服务打卡')"><div class="icon-gradient bg-red">🎖️</div>志愿服务打卡</div>
+                    <div class="icon-item" onclick="openModule('文体活动打卡')"><div class="icon-gradient bg-green">📅</div>文体活动打卡</div>
+                    <div class="icon-item" onclick="openModule('科创实训打卡')"><div class="icon-gradient bg-purple">💻</div>科创实训打卡</div>
+                    <div class="icon-item" onclick="openModule('活动签到打卡')"><div class="icon-gradient bg-orange">✅</div>活动签到打卡</div>
+                    <div class="icon-item" onclick="openModule('证书上传')"><div class="icon-gradient bg-cyan">📄</div>证书上传</div>
+                    <div class="icon-item" onclick="openModule('学院活动公告')"><div class="icon-gradient bg-red">📢</div>学院活动公告</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-bg-grid"></div>
+            <div class="card-content">
+                <div class="card-title">数据管理</div>
+                <div class="grid-icons">
+                    <div class="icon-item" onclick="openModule('填报/问卷')"><div class="icon-gradient bg-red">📝</div>填报/问卷</div>
+                    <div class="icon-item" onclick="openModule('申请审批')"><div class="icon-gradient bg-red" style="background:#ff8c00;">✅</div>申请审批</div>
+                    <div class="icon-item" onclick="openModule('分发核验')"><div class="icon-gradient bg-green">📋</div>分发核验</div>
+                    <div class="icon-item" onclick="openModule('确认签字')"><div class="icon-gradient bg-blue">✍️</div>确认签字</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-bg-grid"></div>
+            <div class="card-content">
+                <div class="card-title">人工智能与大数据</div>
+                <div class="grid-icons" style="grid-template-columns: repeat(3, 1fr);">
+                    <div class="icon-item" onclick="openModule('我的智能体')"><div class="icon-gradient bg-purple">🤖</div>我的智能体</div>
+                    <div class="icon-item" onclick="openModule('能力助手')"><div class="icon-gradient bg-green">🪄</div>能力助手</div>
+                    <div class="icon-item" onclick="openModule('数字画像')"><div class="icon-gradient bg-orange">📊</div>数字画像</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-bg-grid"></div>
+            <div class="card-content">
+                <div class="card-title">学生与班级</div>
+                <div class="grid-icons">
+                    <div class="icon-item" onclick="openModule('班级课表')"><div class="icon-gradient bg-blue">📅</div>班级课表</div>
+                    <div class="icon-item" onclick="openModule('成绩查询')"><div class="icon-gradient bg-cyan">📈</div>成绩查询</div>
+                    <div class="icon-item" onclick="openModule('请假申请')"><div class="icon-gradient bg-orange">📄</div>请假申请</div>
+                    <div class="icon-item" onclick="openModule('班级通讯录')"><div class="icon-gradient bg-purple">📱</div>班级通讯录</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新增模块：常用服务 -->
+        <div class="card">
+            <div class="card-bg-grid"></div>
+            <div class="card-content">
+                <div class="card-title">常用服务</div>
+                <div class="grid-icons">
+                    <div class="icon-item" onclick="openModule('失物招领')"><div class="icon-gradient bg-orange">🔍</div>失物招领</div>
+                    <div class="icon-item" onclick="openModule('校园地图')"><div class="icon-gradient bg-green">🗺️</div>校园地图</div>
+                    <div class="icon-item" onclick="openModule('后勤报修')"><div class="icon-gradient bg-blue">🔧</div>后勤报修</div>
+                    <div class="icon-item" onclick="openModule('心理咨询')"><div class="icon-gradient bg-purple">💬</div>心理咨询</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 页面2：活动报名 ================= -->
+    <div id="page-activities" class="page">
+        <div class="top-header" style="padding-bottom: 20px; border-radius: 0; background: linear-gradient(180deg, #0b3ba0 0%, #1965e6 100%);">
+            <div class="header-title">活动报名 🔔</div>
+            <div class="search-box">
+                <span>🔍</span>
+                <input type="text" id="searchInput" placeholder="搜索活动名称、类型、时间" oninput="filterActivities()">
+            </div>
+        </div>
+        
+        <div class="category-tabs" id="categoryTabs">
+            <div class="category-tab active" data-type="全部" onclick="switchCategory(this)">全部</div>
+            <div class="category-tab" data-type="思政学习" onclick="switchCategory(this)">思政学习</div>
+            <div class="category-tab" data-type="志愿服务" onclick="switchCategory(this)">志愿服务</div>
+            <div class="category-tab" data-type="文体活动" onclick="switchCategory(this)">文体活动</div>
+            <div class="category-tab" data-type="科创实践" onclick="switchCategory(this)">科创实践</div>
+        </div>
+        <div style="margin-top: 15px;" id="activityList"></div>
+        <div id="emptyState" style="text-align: center; padding: 50px 20px; color: #999; display: none;">未找到相关活动</div>
+    </div>
+
+    <!-- ================= 页面4：个人中心 ================= -->
+    <div id="page-profile" class="page">
+        <div class="top-header" style="background: #1965e6; padding-bottom: 40px; border-radius: 0; background: linear-gradient(180deg, #0b3ba0 0%, #1965e6 100%);">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="avatar" id="profile-avatar" style="background: white; border: 2px solid #fff;" onclick="triggerAvatarUpload()">👩🏻‍🎓</div>
+                <div>
+                    <div style="font-size: 22px; font-weight: bold; margin-bottom: 5px;" id="profile-display-name">张三</div>
+                    <div style="font-size: 13px; opacity: 0.9; line-height: 1.5;" id="profile-display-info">学号：20240101001<br>班级：2024级计算机应用技术1班</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" style="margin-top: -20px; position: relative; z-index: 2;">
+            <div class="card-bg-grid"></div>
+            <div class="card-content">
+                <div class="grid-icons">
+                    <div class="icon-item" onclick="openModule('我的活动', 'applied')"><div class="icon-gradient bg-blue">📋</div>我的活动</div>
+                    <div class="icon-item" onclick="openModule('我的证书')"><div class="icon-gradient bg-orange">📜</div>我的证书</div>
+                    <div class="icon-item" onclick="openModule('个人资料')"><div class="icon-gradient bg-dark">⚙️</div>修改资料</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-bg-grid"></div>
+            <div class="card-content">
+                <div class="card-title">我的活动状态</div>
+                <div class="status-row">
+                    <div class="status-item" onclick="openModule('我的活动', 'applied')"><div class="num" id="status-applied">0</div><div class="label">已报名</div></div>
+                    <div style="border-left: 1px solid #eee;"></div>
+                    <div class="status-item" onclick="openModule('我的活动', 'completed')"><div class="num" id="status-completed">0</div><div class="label">已完成</div></div>
+                    <div style="border-left: 1px solid #eee;"></div>
+                    <div class="status-item" onclick="openModule('我的活动', 'evaluate')"><div class="num" id="status-evaluate">0</div><div class="label">待评价</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-bg-grid"></div>
+            <div class="card-content">
+                <div class="card-title">系统与支持</div>
+                <div class="menu-list" style="margin: 0; padding: 0;">
+                    <div class="menu-item" onclick="openModule('我的收藏')"><div style="display: flex; align-items: center; gap: 10px;"><span>⭐</span> 我的收藏</div><div class="arrow">›</div></div>
+                    <div class="menu-item" onclick="openModule('帮助中心')"><div style="display: flex; align-items: center; gap: 10px;"><span>❓</span> 帮助中心</div><div class="arrow">›</div></div>
+                    <div class="menu-item" onclick="openModule('安全设置')"><div style="display: flex; align-items: center; gap: 10px;"><span>🔒</span> 账号与安全</div><div class="arrow">›</div></div>
+                    <div class="menu-item" onclick="openModule('消息通知')"><div style="display: flex; align-items: center; gap: 10px;"><span>💬</span> 消息通知</div><div class="arrow">›</div></div>
+                    <div class="menu-item" onclick="openModule('意见反馈')"><div style="display: flex; align-items: center; gap: 10px;"><span>✍️</span> 意见反馈</div><div class="arrow">›</div></div>
+                    <div class="menu-item" onclick="logout()"><div style="display: flex; align-items: center; gap: 10px;"><span>🚪</span> <span style="color: #e53935;">退出登录</span></div><div class="arrow" style="color: #e53935;">›</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 底部导航栏 ================= -->
+    <div class="bottom-nav" id="mainBottomNav">
+        <div class="nav-item active" data-target="page-home" onclick="switchTab('page-home', this)"><i>🏠</i><span>首页</span></div>
+        <div class="nav-item" data-target="page-activities" onclick="switchTab('page-activities', this)"><i>📅</i><span>活动报名</span></div>
+        <div class="nav-item" data-target="page-profile" onclick="switchTab('page-profile', this)"><i>👤</i><span>个人中心</span></div>
+    </div>
+
+    <!-- ================= 通用二级子页面框架 ================= -->
+    <div id="subPage" class="sub-page">
+        <div class="sub-header">
+            <div class="back-btn" onclick="closeSubPage()">‹</div>
+            <div class="sub-title" id="subPageTitle">标题</div>
+        </div>
+        <div class="sub-content" id="subPageContent"></div>
+    </div>
+
+</div>
+
+<input type="file" id="fileUploader" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
+<input type="file" id="avatarUploader" accept="image/*" style="display: none;" onchange="handleAvatarUpload(event)">
+
+<script>
+    // ==========================================
+    // 0. 全局核心数据状态
+    // ==========================================
+    let userData = {
+        name: '张三', studentId: '20240101001', className: '2024级计算机应用技术1班', avatar: '👩🏻‍🎓',
+        myActivities: [
+            { id: 'a1', status: 'completed', rating: 5, comment: '活动很有意义' },
+            { id: 'a2', status: 'evaluate' }
+        ]
+    };
+    let currentRating = 5;
+
+    // 🚀 扩充至 22 个活动数据 🚀
+    const allActivities = [
+        { id: 'a1', title: '思政学习打卡', type: '思政学习', desc: '学习红色经典，完成线上打卡', time: '11月25日 19:00', loc: '线上学习平台', icon: '📘' },
+        { id: 'a2', title: '志愿者服务活动', type: '志愿服务', desc: '社区清洁与关爱老人志愿服务', time: '11月27日 14:30', loc: '向阳社区', icon: '🛡️' },
+        { id: 'a3', title: '校园文体活动', type: '文体活动', desc: '班级合唱比赛报名', time: '12月02日 18:00', loc: '学生活动中心', icon: '🎵' },
+        { id: 'a4', title: '程序设计大赛', type: '科创实践', desc: '挑战算法极限，展现代码魅力', time: '11月28日 09:00', loc: '机房302', icon: '💻' },
+        { id: 'a5', title: '青年大学习分享会', type: '思政学习', desc: '分享学习心得，提升思想觉悟', time: '11月29日 15:00', loc: '教学楼A101', icon: '📖' },
+        { id: 'a6', title: '校园清扫志愿行', type: '志愿服务', desc: '清理校园卫生死角，共建美丽校园', time: '11月30日 09:00', loc: '校园内', icon: '🧹' },
+        { id: 'a7', title: '迎新杯篮球赛', type: '文体活动', desc: '展现青春活力，增强班级凝聚力', time: '12月05日 16:00', loc: '南区篮球场', icon: '🏀' },
+        { id: 'a8', title: '互联网+项目路演', type: '科创实践', desc: '商业计划书撰写与路演技巧', time: '12月10日 14:00', loc: '双创中心', icon: '🚀' },
+        { id: 'a9', title: '红色走读实践活动', type: '思政学习', desc: '前往八一起义纪念馆参观学习', time: '12月03日 08:00', loc: '八一起义纪念馆', icon: '🚩' },
+        { id: 'a10', title: '图书馆书籍整理', type: '志愿服务', desc: '协助图书管理员整理书架', time: '11月26日 14:00', loc: '校图书馆', icon: '📚' },
+        { id: 'a11', title: '校园十佳歌手初赛', type: '文体活动', desc: '用歌声唱响青春', time: '12月08日 19:00', loc: '大礼堂', icon: '🎤' },
+        { id: 'a12', title: '蓝桥杯软件赛培训', type: '科创实践', desc: '针对蓝桥杯省赛的算法专项培训', time: '12月12日 19:00', loc: '机房401', icon: '🏆' },
+        { id: 'a13', title: '防诈骗安全教育讲座', type: '思政学习', desc: '提高防骗意识，守护财产安全', time: '11月28日 14:00', loc: '多媒体教室', icon: '🛡️' },
+        { id: 'a14', title: '敬老院关爱行动', type: '志愿服务', desc: '为孤寡老人送去温暖', time: '12月05日 09:00', loc: '阳光敬老院', icon: '❤️' },
+        { id: 'a15', title: '秋季田径运动会', type: '文体活动', desc: '运动员报名及裁判志愿者招募', time: '11月15日 08:00', loc: '田径场', icon: '🏃' },
+        { id: 'a16', title: 'Web前端技术沙龙', type: '科创实践', desc: 'Vue3与React前沿技术分享', time: '12月15日 19:00', loc: '线上腾讯会议', icon: '🌐' },
+        { id: 'a17', title: '党史学习教育', type: '思政学习', desc: '观看红色影片《长津湖》', time: '12月01日 18:30', loc: '阶梯教室', icon: '🎬' },
+        { id: 'a18', title: '迎新志愿服务', type: '志愿服务', desc: '协助新生搬运行李和报到', time: '09月05日 08:00', loc: '校门口', icon: '🎒' },
+        { id: 'a19', title: '书法摄影作品展', type: '文体活动', desc: '作品征集及展览参观', time: '12月10日 10:00', loc: '艺术楼展厅', icon: '🖼️' },
+        { id: 'a20', title: '大学生创新创业训练计划', type: '科创实践', desc: '大创项目申报宣讲会', time: '12月18日 14:30', loc: '学术报告厅', icon: '💡' },
+        { id: 'a21', title: '主题团日活动', type: '思政学习', desc: '青春心向党，建功新时代', time: '11月20日 15:00', loc: '各班教室', icon: '🌟' },
+        { id: 'a22', title: '校园交通秩序维护', type: '志愿服务', desc: '高峰期引导车辆有序停放', time: '11月29日 17:00', loc: '食堂门口', icon: '🚦' }
+    ];
+
+    // ==========================================
+    // 1. 数据同步与页面刷新
+    // ==========================================
+    function syncUserData() {
+        document.getElementById('home-display-name').innerText = userData.name;
+        document.getElementById('home-display-id').innerText = '学号：' + userData.studentId;
+        document.getElementById('home-display-class').innerText = '班级：' + userData.className;
+        document.getElementById('profile-display-name').innerText = userData.name;
+        document.getElementById('profile-display-info').innerHTML = `学号：${userData.studentId}<br>班级：${userData.className}`;
+
+        const avatarHTML = userData.avatar.startsWith('data:image') ? `<img src="${userData.avatar}">` : userData.avatar;
+        document.getElementById('home-avatar').innerHTML = avatarHTML;
+        document.getElementById('profile-avatar').innerHTML = avatarHTML;
+
+        let countApplied = userData.myActivities.filter(a => a.status === 'applied').length;
+        let countEvaluate = userData.myActivities.filter(a => a.status === 'evaluate').length;
+        let countCompleted = userData.myActivities.filter(a => a.status === 'completed').length;
+        document.getElementById('status-applied').innerText = countApplied;
+        document.getElementById('status-evaluate').innerText = countEvaluate;
+        document.getElementById('status-completed').innerText = countCompleted;
+
+        renderActivityList();
+    }
+
+    function switchTab(targetId, element) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(targetId).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        element.classList.add('active');
+        closeSubPage();
+    }
+
+    function renderActivityList() {
+        const listContainer = document.getElementById('activityList');
+        listContainer.innerHTML = ''; 
+        allActivities.forEach(act => {
+            const myAct = userData.myActivities.find(a => a.id === act.id);
+            let btnHTML = `<button class="btn-blue" onclick="event.stopPropagation(); openModule('活动详情', '${act.id}')">立即报名</button>`;
+            if (myAct) {
+                if (myAct.status === 'applied') btnHTML = `<button class="btn-gray">已报名</button>`;
+                if (myAct.status === 'evaluate') btnHTML = `<button class="btn-orange">待评价</button>`;
+                if (myAct.status === 'completed') btnHTML = `<button class="btn-gray">已完成</button>`;
+            }
+            const searchData = `${act.title} ${act.desc} ${act.loc}`.toLowerCase();
+            listContainer.innerHTML += `
+                <div class="activity-card" data-type="${act.type}" data-search="${searchData}" onclick="openModule('活动详情', '${act.id}')">
+                    <div class="activity-icon" style="color: #1965e6; background: #e8f0fe;">${act.icon}</div>
+                    <div class="activity-info">
+                        <div style="display: flex; justify-content: space-between;">
+                            <div class="activity-title">${act.title}</div>
+                            ${btnHTML}
+                        </div>
+                        <div class="activity-desc">${act.desc}</div>
+                        <div class="activity-meta">${act.time}<br>${act.loc}</div>
+                    </div>
+                </div>
+            `;
+        });
+        filterActivities(); 
+    }
+
+    // ==========================================
+    // 2. 业务逻辑
+    // ==========================================
+    function confirmApply(actId) {
+        if (userData.myActivities.find(a => a.id === actId)) return alert('您已经报名过了！');
+        userData.myActivities.push({ id: actId, status: 'applied' });
+        syncUserData();
+        alert('报名成功！去“我的活动”查看吧。');
+        closeSubPage();
+    }
+
+    function openEvaluate(actId) {
+        currentRating = 5;
+        let act = allActivities.find(a => a.id === actId);
+        document.getElementById('subPageTitle').innerText = '活动评价';
+        let contentHTML = `
+            <div class="sub-card">
+                <div style="text-align: center; font-size: 16px; font-weight: bold; margin: 10px 0;">${act.title}</div>
+                <div style="font-size:30px; color:#ccc; text-align:center; margin:20px 0;" id="starRating">
+                    <span onclick="setRating(1)" style="color:#ffcc00;">★</span><span onclick="setRating(2)" style="color:#ffcc00;">★</span><span onclick="setRating(3)" style="color:#ffcc00;">★</span><span onclick="setRating(4)" style="color:#ffcc00;">★</span><span onclick="setRating(5)" style="color:#ffcc00;">★</span>
+                </div>
+                <textarea id="commentInput" style="width: 100%; height: 100px; border: 1px solid #ddd; border-radius: 8px; padding: 10px; font-size: 14px; outline: none; resize: none;" placeholder="说说你的活动感受吧..."></textarea>
+            </div>
+            <button class="big-action-btn" onclick="submitEvaluate('${act.id}')">提 交 评 价</button>
+        `;
+        document.getElementById('subPageContent').innerHTML = contentHTML;
+        document.getElementById('subPage').classList.add('active');
+        document.getElementById('mainBottomNav').style.transform = 'translateY(100%)';
+    }
+
+    function setRating(val) {
+        currentRating = val;
+        document.querySelectorAll('#starRating span').forEach((star, index) => {
+            star.style.color = index < val ? '#ffcc00' : '#ccc';
+        });
+    }
+
+    function submitEvaluate(actId) {
+        const comment = document.getElementById('commentInput').value;
+        let record = userData.myActivities.find(a => a.id === actId);
+        if(record) {
+            record.status = 'completed'; record.rating = currentRating; record.comment = comment;
+            syncUserData();
+            alert('评价成功！');
+            closeSubPage();
+        }
+    }
+
+    // ==========================================
+    // 3. 页面跳转与渲染核心 (全面填充数据，至少4-5条)
+    // ==========================================
+    function openModule(title, extraParam = '') {
+        document.getElementById('subPageTitle').innerText = title;
+        let contentHTML = '';
+
+        if (title === '荣誉详情') {
+            let honorName = extraParam;
+            let honorData = {
+                '志愿之星': { icon: '🏆', color: 'bg-orange', desc: '在2025年度志愿服务中表现优异，累计服务时长达30小时。', time: '2025-11-01' },
+                '学习标兵': { icon: '🥇', color: 'bg-blue', desc: '2024-2025学年综合成绩排名专业第一。', time: '2025-09-10' },
+                '体育健将': { icon: '🎖️', color: 'bg-green', desc: '在秋季田径运动会中获得男子100米短跑冠军。', time: '2025-10-20' }
+            }[honorName];
+            contentHTML = `
+                <div class="sub-card" style="text-align: center; padding: 40px 20px; background: linear-gradient(135deg, #fff, #f4f8ff);">
+                    <div class="medal icon-gradient ${honorData.color}">${honorData.icon}</div>
+                    <h2 style="color: #333; font-size: 24px; margin-bottom: 10px;">${honorName}</h2>
+                    <div style="color: #999; font-size: 13px; margin-bottom: 20px;">颁发时间：${honorData.time}</div>
+                    <div style="width: 100%; height: 1px; background: #eee; margin: 20px 0;"></div>
+                    <p style="color: #666; font-size: 14px; line-height: 1.8; text-align: left; padding: 0 10px;"><b>荣誉描述：</b><br>${honorData.desc}</p>
+                </div>`;
+        }
+        else if (title === '填报/问卷') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">待填写问卷 (2)</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">2025秋季学生心理健康调查</span><span class="sub-item-desc">截止时间：11月30日</span></div><div class="sub-item-right" style="color: #ff8c00; cursor:pointer;" onclick="alert('问卷已打开')">去填写</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">校园食堂满意度调查</span><span class="sub-item-desc">截止时间：12月05日</span></div><div class="sub-item-right" style="color: #ff8c00; cursor:pointer;" onclick="alert('问卷已打开')">去填写</div></div>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-section-title">已提交记录</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">开学迎新满意度调查</span><span class="sub-item-desc">提交时间：09-15</span></div><div class="sub-item-right" style="color: #10a345;">已完成</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">校园网络使用情况问卷</span><span class="sub-item-desc">提交时间：10-10</span></div><div class="sub-item-right" style="color: #10a345;">已完成</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">反诈防骗知识测试</span><span class="sub-item-desc">提交时间：10-25</span></div><div class="sub-item-right" style="color: #10a345;">已完成</div></div>
+                </div>`;
+        }
+        else if (title === '申请审批') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">发起新申请</div>
+                    <div class="grid-icons" style="grid-template-columns: repeat(3, 1fr); margin-top:15px;">
+                        <div class="icon-item" onclick="alert('已打开请假申请表单')"><div class="icon-gradient bg-blue" style="width:40px;height:40px;font-size:18px;">📄</div>请假申请</div>
+                        <div class="icon-item" onclick="alert('已打开离校报备表单')"><div class="icon-gradient bg-green" style="width:40px;height:40px;font-size:18px;">🏠</div>离校报备</div>
+                        <div class="icon-item" onclick="alert('已打开物资借用表单')"><div class="icon-gradient bg-orange" style="width:40px;height:40px;font-size:18px;">🎒</div>物资借用</div>
+                    </div>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-section-title">审批进度</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">11月20日 事假申请</span><span class="sub-item-desc">辅导员：李老师</span></div><div class="sub-item-right" style="color: #10a345;">已通过</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">11月25日 活动室借用</span><span class="sub-item-desc">等待团委审批</span></div><div class="sub-item-right" style="color: #ff8c00;">审批中</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">11月15日 病假申请</span><span class="sub-item-desc">辅导员：李老师</span></div><div class="sub-item-right" style="color: #10a345;">已通过</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">10月28日 教室借用</span><span class="sub-item-desc">教务处</span></div><div class="sub-item-right" style="color: #e53935;">已驳回</div></div>
+                </div>`;
+        }
+        else if (title === '分发核验' || title === '确认签字') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">${title}清单</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">2025秋季助学金签收表</span><span class="sub-item-desc">发放批次：第1批</span></div><div class="sub-item-right" style="color:#1965e6; cursor:pointer;" onclick="alert('请在纸质表上签字')">去处理</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">新生军训服装领取核验</span><span class="sub-item-desc">发放批次：第2批</span></div><div class="sub-item-right" style="color:#10a345;">已核验</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">优秀学生奖品分发</span><span class="sub-item-desc">发放批次：第1批</span></div><div class="sub-item-right" style="color:#10a345;">已核验</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">四六级准考证签字</span><span class="sub-item-desc">发放批次：统一发放</span></div><div class="sub-item-right" style="color:#ff8c00;">待签字</div></div>
+                </div>`;
+        }
+        else if (title === '我的智能体') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">AI 成长小助手</div>
+                    <div style="background:#f5f8ff; border-radius:10px; padding:15px; min-height:200px; display:flex; flex-direction:column; gap:10px;">
+                        <div style="background:white; padding:10px; border-radius:10px; align-self:flex-start; font-size:13px; box-shadow:0 1px 3px rgba(0,0,0,0.1);">你好！我是你的AI助手，有什么可以帮你？</div>
+                        <div style="background:#1965e6; color:white; padding:10px; border-radius:10px; align-self:flex-end; font-size:13px;">我还差8分就满20分了，推荐参加什么活动？</div>
+                        <div style="background:white; padding:10px; border-radius:10px; align-self:flex-start; font-size:13px; box-shadow:0 1px 3px rgba(0,0,0,0.1);">建议你参加“志愿者服务活动”(+2分)和“程序设计大赛”(+2分)，都很适合你！</div>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:15px;">
+                        <input type="text" class="form-input" placeholder="输入你想问的问题...">
+                        <button class="btn-blue" style="padding:10px 20px; float:none;" onclick="alert('AI正在思考中...')">发送</button>
+                    </div>
+                </div>`;
+        }
+        else if (title === '能力助手') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">快捷指令</div>
+                    <div class="grid-icons" style="grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                        <div class="icon-item" onclick="alert('正在生成学习计划...')" style="background:#f8f9fb; padding:15px; border-radius:10px;"><div class="icon-gradient bg-blue" style="width:40px;height:40px;">📝</div><div style="margin-top:5px; font-weight:bold;">生成学习计划</div></div>
+                        <div class="icon-item" onclick="alert('正在润色文章...')" style="background:#f8f9fb; padding:15px; border-radius:10px;"><div class="icon-gradient bg-purple" style="width:40px;height:40px;">✍️</div><div style="margin-top:5px; font-weight:bold;">智能文章润色</div></div>
+                        <div class="icon-item" onclick="alert('正在分析成绩...')" style="background:#f8f9fb; padding:15px; border-radius:10px;"><div class="icon-gradient bg-orange" style="width:40px;height:40px;">📊</div><div style="margin-top:5px; font-weight:bold;">成绩趋势分析</div></div>
+                        <div class="icon-item" onclick="alert('正在查询空教室...')" style="background:#f8f9fb; padding:15px; border-radius:10px;"><div class="icon-gradient bg-green" style="width:40px;height:40px;">🏫</div><div style="margin-top:5px; font-weight:bold;">寻找空闲教室</div></div>
+                    </div>
+                </div>`;
+        }
+        else if (title === '数字画像') {
+            contentHTML = `
+                <div class="sub-card" style="text-align:center; padding:30px;">
+                    <div class="icon-gradient bg-orange" style="width:80px; height:80px; font-size:40px; margin:0 auto; border-radius:20px;">📊</div>
+                    <h3 style="margin-top:15px; color:#333;">你的专属能力雷达图</h3>
+                    <div style="width:200px; height:200px; border-radius:50%; border:2px dashed #1965e6; margin:20px auto; display:flex; justify-content:center; align-items:center; color:#1965e6; font-size:12px; position:relative;">
+                        <div style="position:absolute; width:150px; height:150px; border-radius:50%; border:1px solid #a0b3d6;"></div>
+                        <div style="position:absolute; width:100px; height:100px; border-radius:50%; border:1px solid #a0b3d6;"></div>
+                        <span>数据加载中...</span>
+                    </div>
+                    <p style="color:#666; font-size:13px; line-height:1.6; text-align:left; background:#f8f9fb; padding:15px; border-radius:10px;">基于你的活动轨迹，系统分析得出：你在“志愿服务”和“思政学习”方面表现突出，建议多参与“创新创业”类赛事以平衡发展。</p>
+                </div>`;
+        }
+        else if (title === '班级课表') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">本周课表</div>
+                    <table class="timetable">
+                        <tr><th>节次</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th></tr>
+                        <tr><td>1-2节</td><td><div class="course">高等数学</div></td><td><div class="course">大学英语</div></td><td><div class="course">C语言</div></td><td><div class="course">高等数学</div></td><td><div class="course">体育</div></td></tr>
+                        <tr><td>3-4节</td><td><div class="course">Web前端</div></td><td><div class="course">计算机网络</div></td><td></td><td><div class="course">毛概</div></td><td><div class="course">Web前端</div></td></tr>
+                        <tr><td>5-6节</td><td></td><td><div class="course">C语言实训</div></td><td><div class="course">大学英语</div></td><td></td><td><div class="course">班会</div></td></tr>
+                    </table>
+                </div>`;
+        }
+        else if (title === '成绩查询') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">2024-2025 学年成绩单</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">高等数学</span></div><div class="sub-item-right" style="color:#10a345;">92分</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">大学英语</span></div><div class="sub-item-right" style="color:#10a345;">88分</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">C语言程序设计</span></div><div class="sub-item-right" style="color:#10a345;">95分</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">Web前端开发</span></div><div class="sub-item-right" style="color:#10a345;">90分</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">思想道德与法治</span></div><div class="sub-item-right" style="color:#10a345;">85分</div></div>
+                    <div style="text-align:center; margin-top:15px; font-weight:bold; color:#1965e6;">平均绩点 (GPA): 3.8</div>
+                </div>`;
+        }
+        else if (title === '请假申请') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">填写请假单</div>
+                    <div class="form-row"><span class="form-label">请假类型</span><select class="form-input"><option>事假</option><option>病假</option></select></div>
+                    <div class="form-row"><span class="form-label">开始时间</span><input type="date" class="form-input"></div>
+                    <div class="form-row"><span class="form-label">结束时间</span><input type="date" class="form-input"></div>
+                    <div class="form-row"><span class="form-label">请假事由</span><input type="text" class="form-input" placeholder="请简要说明原因"></div>
+                    <button class="big-action-btn" onclick="alert('请假申请已提交，等待辅导员审批！')">提交申请</button>
+                </div>`;
+        }
+        else if (title === '班级通讯录') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">班委成员</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">班长 - 李四</span><span class="sub-item-desc">负责班级全面工作</span></div><div class="sub-item-right" style="color:#1965e6;" onclick="alert('正在呼叫...')">📞 呼叫</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">团支书 - 王五</span><span class="sub-item-desc">负责团建及青年大学习</span></div><div class="sub-item-right" style="color:#1965e6;" onclick="alert('正在呼叫...')">📞 呼叫</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">学习委员 - 赵六</span><span class="sub-item-desc">负责收发作业</span></div><div class="sub-item-right" style="color:#1965e6;" onclick="alert('正在呼叫...')">📞 呼叫</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">生活委员 - 孙七</span><span class="sub-item-desc">负责班费及卫生</span></div><div class="sub-item-right" style="color:#1965e6;" onclick="alert('正在呼叫...')">📞 呼叫</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">文娱委员 - 周八</span><span class="sub-item-desc">负责文体活动组织</span></div><div class="sub-item-right" style="color:#1965e6;" onclick="alert('正在呼叫...')">📞 呼叫</div></div>
+                </div>`;
+        }
+        else if (title === '失物招领') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">最新招领信息</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">[招领] 一张校园卡</span><span class="sub-item-desc">在食堂二楼捡到，姓名：李四</span></div><div class="sub-item-right" style="color:#1965e6;">联系TA</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">[寻物] 黑色雨伞一把</span><span class="sub-item-desc">在图书馆三楼遗失，有重谢</span></div><div class="sub-item-right" style="color:#ff8c00;">帮寻找</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">[招领] 一串钥匙</span><span class="sub-item-desc">在篮球场捡到，挂着小熊玩偶</span></div><div class="sub-item-right" style="color:#1965e6;">联系TA</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">[寻物] 蓝色蓝牙耳机</span><span class="sub-item-desc">在操场遗失</span></div><div class="sub-item-right" style="color:#ff8c00;">帮寻找</div></div>
+                </div>`;
+        }
+        else if (title === '校园地图') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">常用地点导航</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">图书馆</span><span class="sub-item-desc">距离当前位置：500米</span></div><div class="sub-item-right" style="color:#1965e6;">导航</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">第一食堂</span><span class="sub-item-desc">距离当前位置：200米</span></div><div class="sub-item-right" style="color:#1965e6;">导航</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">信息工程学院教学楼</span><span class="sub-item-desc">距离当前位置：800米</span></div><div class="sub-item-right" style="color:#1965e6;">导航</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">校医院</span><span class="sub-item-desc">距离当前位置：1.2公里</span></div><div class="sub-item-right" style="color:#1965e6;">导航</div></div>
+                </div>`;
+        }
+        else if (title === '后勤报修') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">我的报修记录</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">宿舍水管漏水</span><span class="sub-item-desc">11月20日 提交</span></div><div class="sub-item-right" style="color:#10a345;">已维修</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">教室多媒体无法开机</span><span class="sub-item-desc">11月22日 提交</span></div><div class="sub-item-right" style="color:#ff8c00;">处理中</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">宿舍灯管闪烁</span><span class="sub-item-desc">11月25日 提交</span></div><div class="sub-item-right" style="color:#1965e6;">待派单</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">门锁损坏</span><span class="sub-item-desc">11月15日 提交</span></div><div class="sub-item-right" style="color:#10a345;">已维修</div></div>
+                </div>
+                <button class="big-action-btn" onclick="alert('报修单已提交')">新 增 报 修</button>`;
+        }
+        else if (title === '心理咨询') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">预约咨询师</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">王老师 (国家二级咨询师)</span><span class="sub-item-desc">擅长：情绪管理、人际关系</span></div><div class="sub-item-right" style="color:#1965e6;">去预约</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">李老师 (心理学博士)</span><span class="sub-item-desc">擅长：学业压力、职业规划</span></div><div class="sub-item-right" style="color:#1965e6;">去预约</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">张老师 (临床心理学硕士)</span><span class="sub-item-desc">擅长：情感困扰、自我认知</span></div><div class="sub-item-right" style="color:#1965e6;">去预约</div></div>
+                </div>`;
+        }
+        else if (title === '我的收藏') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">收藏的活动</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">程序设计大赛</span><span class="sub-item-desc">11月28日 09:00 | 机房302</span></div><div class="sub-item-right" style="color:#1965e6;">查看</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">迎新杯篮球赛</span><span class="sub-item-desc">12月05日 16:00 | 南区篮球场</span></div><div class="sub-item-right" style="color:#1965e6;">查看</div></div>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-section-title">收藏的文章</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">如何高效通过英语四级</span><span class="sub-item-desc">来源：校学生会</span></div><div class="sub-item-right" style="color:#1965e6;">阅读</div></div>
+                </div>`;
+        }
+        else if (title === '帮助中心') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">常见问题</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">活动报名后可以取消吗？</span><span class="sub-item-desc">在活动开始前24小时可以联系辅导员取消。</span></div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">忘记密码怎么办？</span><span class="sub-item-desc">在登录页点击「忘记密码」，验证学号与姓名后可自行重置。</span></div></div>
+                </div>`;
+        }
+        else if (title === '安全设置') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">当前登录账号</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">${userData.name}</span><span class="sub-item-desc">学号：${userData.studentId}</span></div><div class="sub-item-right" style="color:#10a345;">已登录</div></div>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-section-title">修改登录密码</div>
+                    <div class="form-row"><span class="form-label">当前密码</span><input type="password" id="cp-old" class="form-input" placeholder="请输入当前密码"></div>
+                    <div class="form-row"><span class="form-label">新密码</span><input type="password" id="cp-new" class="form-input" placeholder="至少 6 位字符"></div>
+                    <div class="form-row"><span class="form-label">确认密码</span><input type="password" id="cp-new2" class="form-input" placeholder="请再次输入新密码"></div>
+                    <button class="big-action-btn" onclick="changePassword()">保 存 新 密 码</button>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-section-title">账号安全</div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">绑定手机号</span><span class="sub-item-desc">已绑定：138****8888</span></div><div class="sub-item-right" style="color:#999;">›</div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">微信绑定</span><span class="sub-item-desc">未绑定</span></div><div class="sub-item-right" style="color:#999;">›</div></div>
+                    <div class="sub-list-item" onclick="logout()"><div class="sub-item-left"><span class="sub-item-title" style="color:#e53935;">退出登录</span></div><div class="sub-item-right" style="color:#e53935;">›</div></div>
+                </div>`;
+        }
+        else if (title === '消息通知') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title"><span class="tag" style="background:#1965e6; color:white;">活动</span> 活动即将开始</span><span class="sub-item-desc">您报名的“志愿服务”将于明日14:30开始。</span></div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title"><span class="tag" style="background:#1965e6; color:white;">活动</span> 活动评价提醒</span><span class="sub-item-desc">您有一场“志愿者服务活动”待评价。</span></div></div>
+                    <div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title"><span class="tag" style="background:#ff8c00; color:white;">公告</span> 秋季运动会报名</span><span class="sub-item-desc">请各班体育委员尽快提交报名表。</span></div></div>
+                </div>`;
+        }
+        else if (title === '意见反馈') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div class="sub-section-title">告诉我们你的想法</div>
+                    <textarea style="width:100%; height:120px; border:1px solid #ddd; border-radius:8px; padding:10px; font-size:14px; outline:none; resize:none;" placeholder="请描述你遇到的问题或建议..."></textarea>
+                    <button class="big-action-btn" onclick="alert('感谢你的反馈！')">提 交 反 馈</button>
+                </div>`;
+        }
+        else if (title === '活动详情') {
+            const act = allActivities.find(a => a.id === extraParam);
+            const myRecord = userData.myActivities.find(a => a.id === extraParam);
+            let btnAction = `<button class="big-action-btn" onclick="confirmApply('${act.id}')">确 认 报 名</button>`;
+            if (myRecord) {
+                if(myRecord.status === 'applied') btnAction = `<button class="big-action-btn" style="background:#ccc;box-shadow:none;">已 报 名</button>`;
+                if(myRecord.status === 'evaluate') btnAction = `<button class="big-action-btn" style="background:#ff8c00;box-shadow:none;" onclick="openEvaluate('${act.id}')">去 评 价</button>`;
+                if(myRecord.status === 'completed') btnAction = `<button class="big-action-btn" style="background:#ccc;box-shadow:none;">活 动 已 完 成</button>`;
+            }
+            contentHTML = `
+                <div class="sub-card">
+                    <div style="text-align: center; font-size: 50px; margin: 10px 0;">${act.icon}</div>
+                    <h2 style="font-size: 18px; color: #333; text-align: center; margin-bottom: 15px;">${act.title}</h2>
+                    <div class="form-row"><span class="form-label">活动时间</span><span class="form-value">${act.time}</span></div>
+                    <div class="form-row"><span class="form-label">活动地点</span><span class="form-value">${act.loc}</span></div>
+                </div>${btnAction}`;
+        }
+        else if (title === '我的活动') {
+            const filterType = extraParam; 
+            const myActList = userData.myActivities.filter(a => a.status === filterType);
+            if (myActList.length === 0) {
+                contentHTML = `<div class="sub-card" style="text-align: center; padding: 40px; color: #999;"><div style="font-size: 40px; margin-bottom: 10px;">📭</div>暂无相关活动记录</div>`;
+            } else {
+                contentHTML = `<div class="sub-card"><div class="sub-section-title">${filterType==='applied'?'已报名':filterType==='evaluate'?'待评价':'已完成'}的活动</div>`;
+                myActList.forEach(record => {
+                    const act = allActivities.find(a => a.id === record.id);
+                    let actionBtn = '';
+                    if(record.status === 'evaluate') actionBtn = `<button class="btn-orange" onclick="openEvaluate('${act.id}')">去评价</button>`;
+                    if(record.status === 'completed') actionBtn = `<span style="color:#10a345;font-size:12px;">已评价 ${record.rating}星</span>`;
+                    contentHTML += `
+                        <div class="sub-list-item">
+                            <div class="sub-item-left"><span class="sub-item-title">${act.title}</span><span class="sub-item-desc">${act.time} | ${act.loc}</span></div>
+                            <div class="sub-item-right">${actionBtn}</div>
+                        </div>`;
+                });
+                contentHTML += `</div>`;
+            }
+        }
+        else if (title.includes('打卡')) {
+            contentHTML = `<div class="sub-card"><div class="sub-section-title">${title}记录</div><div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">近期活动1</span></div><div class="sub-item-right" style="color:#10a345;">已打卡</div></div><div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">近期活动2</span></div><div class="sub-item-right" style="color:#10a345;">已打卡</div></div><div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">近期活动3</span></div><div class="sub-item-right" style="color:#10a345;">已打卡</div></div><div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">近期活动4</span></div><div class="sub-item-right" style="color:#ff8c00;">待打卡</div></div></div><div class="sub-card"><div class="upload-area" onclick="triggerUpload()"><div style="font-size:30px;">📸</div><div class="upload-text">点击上传打卡凭证</div></div><button class="big-action-btn" onclick="alert('提交成功！')">提交</button></div>`;
+        }
+        else if (title === '证书上传') {
+            contentHTML = `<div class="sub-card"><div class="sub-section-title">上传证书材料</div><div class="sub-list-item"><div class="sub-item-left"><span class="sub-item-title">请上传获奖证书、等级证书等照片或扫描件</span></div></div></div><div class="sub-card"><div class="upload-area" onclick="triggerUpload()"><div style="font-size:30px;">📸</div><div class="upload-text">点击上传证书材料</div></div><button class="big-action-btn" onclick="alert('提交成功！')">提交</button></div>`;
+        }
+        else if (title === '我的证书') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div style="background:linear-gradient(135deg,#fff,#f4f8ff); border:1px solid #e0e8f5; border-radius:10px; padding:15px; display:flex; gap:15px; margin-bottom:10px;"><div style="width:50px;height:50px;background:#ff8c00;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:24px;color:white;">🎓</div><div><div style="font-weight:bold; font-size:15px;">全国计算机等级考试二级</div></div></div>
+                    <div style="background:linear-gradient(135deg,#fff,#f4f8ff); border:1px solid #e0e8f5; border-radius:10px; padding:15px; display:flex; gap:15px; margin-bottom:10px;"><div style="width:50px;height:50px;background:#10a345;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:24px;color:white;">🏅</div><div><div style="font-weight:bold; font-size:15px;">校级优秀共青团员</div></div></div>
+                    <div style="background:linear-gradient(135deg,#fff,#f4f8ff); border:1px solid #e0e8f5; border-radius:10px; padding:15px; display:flex; gap:15px; margin-bottom:10px;"><div style="width:50px;height:50px;background:#1965e6;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:24px;color:white;">📜</div><div><div style="font-weight:bold; font-size:15px;">英语四级证书 (CET-4)</div></div></div>
+                    <div style="background:linear-gradient(135deg,#fff,#f4f8ff); border:1px solid #e0e8f5; border-radius:10px; padding:15px; display:flex; gap:15px;"><div style="width:50px;height:50px;background:#a18cd1;border-radius:50%;display:flex;justify-content:center;align-items:center;font-size:24px;color:white;">🚗</div><div><div style="font-weight:bold; font-size:15px;">机动车驾驶证 (C1)</div></div></div>
+                </div>`;
+        }
+        else if (title === '个人资料') {
+            contentHTML = `
+                <div class="sub-card">
+                    <div style="text-align: center; padding: 15px 0;"><div class="avatar" style="margin: 0 auto; width: 80px; height: 80px; font-size: 40px;" onclick="triggerAvatarUpload()">${userData.avatar.startsWith('data:image') ? `<img src="${userData.avatar}">` : userData.avatar}</div><div style="color: #1965e6; font-size: 14px; margin-top: 10px;" onclick="triggerAvatarUpload()">点击更换头像</div></div>
+                    <div class="form-row"><span class="form-label">姓名</span><input type="text" id="edit-name" class="form-input" value="${userData.name}"></div>
+                    <div class="form-row"><span class="form-label">学号</span><input type="text" id="edit-studentId" class="form-input" value="${userData.studentId}"></div>
+                    <div class="form-row"><span class="form-label">专业班级</span><input type="text" id="edit-className" class="form-input" value="${userData.className}"></div>
+                </div><button class="big-action-btn" onclick="saveProfile()">保 存 修 改</button>`;
+        }
+
+        document.getElementById('subPageContent').innerHTML = contentHTML;
+        document.getElementById('subPage').classList.add('active');
+        document.getElementById('mainBottomNav').style.transform = 'translateY(100%)';
+        document.getElementById('subPageContent').scrollTop = 0;
+    }
+
+    function closeSubPage() {
+        document.getElementById('subPage').classList.remove('active');
+        document.getElementById('mainBottomNav').style.transform = 'translateY(0)';
+    }
+
+    function saveProfile() {
+        const newName = document.getElementById('edit-name').value;
+        const newId = document.getElementById('edit-studentId').value;
+        const newClass = document.getElementById('edit-className').value;
+        if(!newName || !newId || !newClass) return alert("请填写完整信息！");
+        userData.name = newName; userData.studentId = newId; userData.className = newClass;
+        syncUserData(); alert('保存成功！'); closeSubPage();
+    }
+
+    // ==========================================
+    // 4. 上传功能与筛选
+    // ==========================================
+    function triggerAvatarUpload() { document.getElementById('avatarUploader').click(); }
+    function triggerUpload() { document.getElementById('fileUploader').click(); }
+
+    function handleAvatarUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                userData.avatar = e.target.result; 
+                syncUserData(); 
+                if(document.getElementById('subPageTitle').innerText === '个人资料') openModule('个人资料'); 
+            };
+            reader.readAsDataURL(file);
+        }
+        event.target.value = '';
+    }
+
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const uploadContainer = document.querySelector('.upload-area');
+                if(uploadContainer) uploadContainer.innerHTML = `<img src="${e.target.result}" alt="预览">`;
+            };
+            reader.readAsDataURL(file);
+        }
+        event.target.value = '';
+    }
+
+    let currentCategory = '全部';
+    function switchCategory(element) {
+        document.querySelectorAll('.category-tab').forEach(tab => tab.classList.remove('active'));
+        element.classList.add('active');
+        currentCategory = element.getAttribute('data-type');
+        filterActivities();
+    }
+
+    function filterActivities() {
+        const searchText = document.getElementById('searchInput').value.toLowerCase().trim();
+        const cards = document.querySelectorAll('#activityList .activity-card');
+        let visibleCount = 0;
+        cards.forEach(card => {
+            const typeMatch = (currentCategory === '全部' || card.getAttribute('data-type') === currentCategory);
+            const searchMatch = (searchText === '' || card.getAttribute('data-search').includes(searchText));
+            if (typeMatch && searchMatch) { card.style.display = 'flex'; visibleCount++; } else { card.style.display = 'none'; }
+        });
+        document.getElementById('emptyState').style.display = (visibleCount === 0) ? 'block' : 'none';
+    }
+
+    // ==========================================
+    // 5. 登录 / 注册 / 忘记密码
+    // ==========================================
+    const ACCOUNT_KEY = 'xtech_accounts_v1';
+    const LAST_ACCOUNT_KEY = 'xtech_last_account';
+
+    // 内置（共享）账号：随页面源码一起分发，在任何平台 / 浏览器打开本页面都可直接用同一账号密码登录
+    const BUILTIN_ACCOUNTS = [
+        { account: '20240101001', password: '123456', name: '张三', className: '2024级计算机应用技术1班' },
+        { account: '15180020157', password: '888888', name: '廉昱洁', className: '26城市轨道交通管理2班' }
+    ];
+    const DEMO_ACCOUNT = BUILTIN_ACCOUNTS[0];
+
+    let currentAccount = '';
+    let captchaAnswer = 0;
+
+    function loadLocalAccounts() {
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || '[]'); } catch (e) { list = []; }
+        return Array.isArray(list) ? list : [];
+    }
+
+    function saveAccounts(list) {
+        try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    // 合并内置共享账号与本机注册账号；本机已保存的同名账号信息覆盖内置默认值
+    function loadAccounts() {
+        const local = loadLocalAccounts();
+        const merged = BUILTIN_ACCOUNTS.map(b => Object.assign({}, b));
+        local.forEach(u => {
+            const idx = merged.findIndex(m => m.account === u.account);
+            if (idx >= 0) merged[idx] = Object.assign({}, u);
+            else merged.push(Object.assign({}, u));
+        });
+        return merged;
+    }
+
+    // ---------- 后端接口（跨设备 / 跨平台账号互通） ----------
+    // 与后端同源部署时留空；若前端单独部署，填写后端地址，如 'http://localhost:3000'
+    const API_BASE = '';
+    async function apiPost(path, data) {
+        const resp = await fetch(API_BASE + path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        return resp.json();
+    }
+
+    // 随机数学验证：1~9 的加减法，点击算式可换题
+    function newCaptcha() {
+        let a = Math.floor(Math.random() * 9) + 1;
+        let b = Math.floor(Math.random() * 9) + 1;
+        const op = Math.random() < 0.5 ? '+' : '-';
+        if (op === '-' && a < b) { const t = a; a = b; b = t; }
+        captchaAnswer = op === '+' ? a + b : a - b;
+        document.getElementById('captchaQuestion').innerText = a + ' ' + op + ' ' + b + ' = ?';
+    }
+
+    function togglePwd() {
+        const input = document.getElementById('loginPassword');
+        const btn = document.getElementById('pwdToggle');
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.innerText = show ? '🙈' : '👁';
+    }
+
+    function setLoginMsg(text, ok) {
+        const el = document.getElementById('loginMsg');
+        el.innerText = text || '';
+        el.className = 'login-msg' + (ok ? ' ok' : '');
+    }
+
+    async function doLogin() {
+        const account = document.getElementById('loginAccount').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const captcha = document.getElementById('loginCaptcha').value.trim();
+
+        if (!account) { setLoginMsg('请输入学号或手机号'); return; }
+        if (!password) { setLoginMsg('请输入登录密码'); return; }
+        if (!captcha) { setLoginMsg('请输入右侧算式的计算结果'); return; }
+        if (parseInt(captcha, 10) !== captchaAnswer) {
+            setLoginMsg('验证计算有误，已为你换了一题');
+            document.getElementById('loginCaptcha').value = '';
+            newCaptcha();
+            return;
+        }
+
+        let user = null;
+        // 优先请求后端：账号在服务端统一校验，可在不同设备 / 平台登录同一账号
+        try {
+            const res = await apiPost('/api/login', { account, password });
+            if (res.ok) {
+                user = res.user;
+            } else {
+                setLoginMsg(res.message || '登录失败，请重试');
+                if (res.message && res.message.indexOf('密码') === 0) document.getElementById('loginPassword').value = '';
+                return;
+            }
+        } catch (e) {
+            // 后端不可用时回退到本机本地账号（内置账号 + 本地缓存）
+            const local = loadAccounts().find(u => u.account === account);
+            if (!local) { setLoginMsg('账号不存在，请先点击下方「注册账号」'); return; }
+            if (local.password !== password) {
+                setLoginMsg('密码错误，请重新输入');
+                document.getElementById('loginPassword').value = '';
+                return;
+            }
+            user = local;
+        }
+
+        currentAccount = user.account;
+        try { localStorage.setItem(LAST_ACCOUNT_KEY, user.account); } catch (e) {}
+
+        applyAccount(user);
+        setLoginMsg('');
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginCaptcha').value = '';
+        document.getElementById('loginPassword').type = 'password';
+        document.getElementById('pwdToggle').innerText = '👁';
+        newCaptcha();
+
+        closeSubPage();
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-home').classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        document.querySelector('.nav-item[data-target="page-home"]').classList.add('active');
+        document.getElementById('loginPage').classList.add('hide');
+    }
+
+    // 登录后把账号信息同步到首页 / 个人中心
+    function applyAccount(user) {
+        const isDemo = user.account === DEMO_ACCOUNT.account;
+        const changed = userData.studentId !== user.account;
+        userData.name = user.name;
+        userData.className = user.className;
+        if (changed) {
+            userData.studentId = user.account;
+            userData.avatar = '👩🏻‍🎓';
+            userData.myActivities = isDemo
+                ? [{ id: 'a1', status: 'completed', rating: 5, comment: '活动很有意义' }, { id: 'a2', status: 'evaluate' }]
+                : [];
+        }
+        syncUserData();
+    }
+
+    function logout() {
+        if (!confirm('确定要退出当前账号吗？')) return;
+        currentAccount = '';
+        closeSubPage();
+        document.getElementById('authModal').classList.remove('active');
+
+        let last = '';
+        try { last = localStorage.getItem(LAST_ACCOUNT_KEY) || ''; } catch (e) {}
+        document.getElementById('loginAccount').value = last;
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginCaptcha').value = '';
+        document.getElementById('loginPassword').type = 'password';
+        document.getElementById('pwdToggle').innerText = '👁';
+        newCaptcha();
+        setLoginMsg('');
+
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-home').classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        document.querySelector('.nav-item[data-target="page-home"]').classList.add('active');
+        document.getElementById('loginPage').classList.remove('hide');
+    }
+
+    function renderAuthModal(kind) {
+        const titleEl = document.getElementById('authModalTitle');
+        const bodyEl = document.getElementById('authModalBody');
+        if (kind === 'register') {
+            titleEl.innerText = '注册新账号';
+            bodyEl.innerHTML = `
+                <div class="auth-field"><label>真实姓名</label><input id="reg-name" type="text" placeholder="请输入真实姓名"></div>
+                <div class="auth-field"><label>学号（登录账号）</label><input id="reg-account" type="text" inputmode="numeric" placeholder="请输入 6-20 位学号"></div>
+                <div class="auth-field"><label>专业班级</label><input id="reg-class" type="text" placeholder="如：2024级计算机应用技术1班"></div>
+                <div class="auth-field"><label>登录密码</label><input id="reg-pwd" type="password" placeholder="至少 6 位字符"></div>
+                <div class="auth-field"><label>确认密码</label><input id="reg-pwd2" type="password" placeholder="请再次输入密码"></div>
+                <div class="auth-msg" id="authMsg"></div>
+                <button class="auth-submit" onclick="doRegister()">立 即 注 册</button>`;
+        } else {
+            titleEl.innerText = '找回密码';
+            bodyEl.innerHTML = `
+                <div class="auth-field"><label>学号</label><input id="fg-account" type="text" inputmode="numeric" placeholder="请输入你的学号"></div>
+                <div class="auth-field"><label>真实姓名</label><input id="fg-name" type="text" placeholder="用于核验账号归属"></div>
+                <div class="auth-field"><label>新密码</label><input id="fg-pwd" type="password" placeholder="至少 6 位字符"></div>
+                <div class="auth-field"><label>确认新密码</label><input id="fg-pwd2" type="password" placeholder="请再次输入新密码"></div>
+                <div class="auth-msg" id="authMsg"></div>
+                <button class="auth-submit" onclick="doForgot()">重 置 密 码</button>`;
+        }
+        document.getElementById('authModal').classList.add('active');
+    }
+
+    function closeAuthModal() {
+        document.getElementById('authModal').classList.remove('active');
+    }
+
+    async function doRegister() {
+        const name = document.getElementById('reg-name').value.trim();
+        const account = document.getElementById('reg-account').value.trim();
+        const className = document.getElementById('reg-class').value.trim();
+        const pwd = document.getElementById('reg-pwd').value;
+        const pwd2 = document.getElementById('reg-pwd2').value;
+        const msg = document.getElementById('authMsg');
+
+        if (!name) { msg.innerText = '请输入真实姓名'; return; }
+        if (!/^\d{6,20}$/.test(account)) { msg.innerText = '学号需为 6-20 位数字'; return; }
+        if (!className) { msg.innerText = '请输入专业班级'; return; }
+        if (pwd.length < 6) { msg.innerText = '登录密码至少 6 位字符'; return; }
+        if (pwd !== pwd2) { msg.innerText = '两次输入的密码不一致'; return; }
+
+        // 优先写入后端，注册成功后可在其他设备 / 平台用同一账号密码登录
+        try {
+            const res = await apiPost('/api/register', { account, password: pwd, name, className });
+            if (!res.ok) { msg.innerText = res.message || '注册失败，请重试'; return; }
+        } catch (e) {
+            // 后端不可用时回退到本机本地保存
+            const list = loadAccounts();
+            if (list.some(u => u.account === account)) { msg.innerText = '该学号已注册，可直接登录或找回密码'; return; }
+            list.push({ account: account, password: pwd, name: name, className: className });
+            saveAccounts(list);
+        }
+        closeAuthModal();
+
+        document.getElementById('loginAccount').value = account;
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginCaptcha').value = '';
+        newCaptcha();
+        setLoginMsg('注册成功！请使用新账号登录', true);
+        document.getElementById('loginPassword').focus();
+    }
+
+    async function doForgot() {
+        const account = document.getElementById('fg-account').value.trim();
+        const name = document.getElementById('fg-name').value.trim();
+        const pwd = document.getElementById('fg-pwd').value;
+        const pwd2 = document.getElementById('fg-pwd2').value;
+        const msg = document.getElementById('authMsg');
+
+        if (!account) { msg.innerText = '请输入学号'; return; }
+        if (!name) { msg.innerText = '请输入真实姓名'; return; }
+        if (pwd.length < 6) { msg.innerText = '新密码至少 6 位字符'; return; }
+        if (pwd !== pwd2) { msg.innerText = '两次输入的新密码不一致'; return; }
+
+        // 优先走后端重置；后端不可用时回退本机本地账号
+        try {
+            const res = await apiPost('/api/forgot', { account, name, password: pwd });
+            if (!res.ok) { msg.innerText = res.message || '重置失败，请重试'; return; }
+        } catch (e) {
+            const list = loadAccounts();
+            const user = list.find(u => u.account === account);
+            if (!user) { msg.innerText = '该学号尚未注册'; return; }
+            if (user.name !== name) { msg.innerText = '姓名与账号不匹配，请核对后重试'; return; }
+            user.password = pwd;
+            saveAccounts(list);
+        }
+        closeAuthModal();
+
+        document.getElementById('loginAccount').value = account;
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginCaptcha').value = '';
+        newCaptcha();
+        setLoginMsg('密码重置成功，请使用新密码登录', true);
+    }
+
+    async function changePassword() {
+        const oldPwd = document.getElementById('cp-old').value;
+        const newPwd = document.getElementById('cp-new').value;
+        const newPwd2 = document.getElementById('cp-new2').value;
+
+        if (!currentAccount) return alert('登录状态异常，请重新登录');
+        if (newPwd.length < 6) return alert('新密码至少 6 位字符');
+        if (newPwd !== newPwd2) return alert('两次输入的新密码不一致');
+
+        // 优先同步到后端；后端不可用时回退本机本地账号
+        try {
+            const res = await apiPost('/api/change-password', { account: currentAccount, oldPassword: oldPwd, newPassword: newPwd });
+            if (!res.ok) return alert(res.message || '密码修改失败');
+        } catch (e) {
+            const list = loadAccounts();
+            const me = list.find(u => u.account === currentAccount);
+            if (!me) return alert('登录状态异常，请重新登录');
+            if (oldPwd !== me.password) return alert('当前密码不正确');
+            me.password = newPwd;
+            saveAccounts(list);
+        }
+        alert('密码修改成功，请牢记新密码！');
+        openModule('安全设置');
+    }
+
+    // 回车快捷操作
+    document.getElementById('loginAccount').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('loginPassword').focus(); });
+    document.getElementById('loginPassword').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('loginCaptcha').focus(); });
+    document.getElementById('loginCaptcha').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+
+    // 初始化：回填上次登录账号 + 生成第一道数学题
+    try { document.getElementById('loginAccount').value = localStorage.getItem(LAST_ACCOUNT_KEY) || ''; } catch (e) {}
+    newCaptcha();
+
+    syncUserData();
+</script>
+</body>
+</html>
